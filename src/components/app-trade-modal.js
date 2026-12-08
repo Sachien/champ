@@ -1,0 +1,179 @@
+/**
+ * <app-trade-modal> — "+ New Trade" / "Edit Trade" 4-section dialog with live risk & charges calculator.
+ *
+ * Methods:
+ * - openCreate(): opens blank New Trade dialog
+ * - openEdit(trade): opens Edit dialog for an existing trade
+ *
+ * Custom Events:
+ * - save-trade: { detail: { mode: 'create'|'edit', tradeId?: string, payload } }
+ */
+import { MOCK_STOCK_META } from '../core/mock-data.js';
+import { esc, formatINR, formatPct, todayISO } from '../core/formatters.js';
+
+class AppTradeModal extends HTMLElement {
+  openCreate() {
+    this._mode = 'create';
+    this._tradeId = null;
+    this._initial = {
+      date: todayISO(), type: 'Long', timeframe: 'Daily', symbol: '',
+      price: '', sl: '', qty: '', charges: '', tags: '',
+    };
+    this.render();
+  }
+
+  openEdit(trade) {
+    this._mode = 'edit';
+    this._tradeId = trade.id;
+    const firstLeg = trade.legs?.[0] || {};
+    this._initial = {
+      date: firstLeg.date || trade.date || todayISO(),
+      type: trade.type || 'Long',
+      timeframe: trade.timeframe || 'Daily',
+      symbol: trade.symbol || '',
+      price: firstLeg.price || trade.entry || '',
+      sl: trade.initialSl || trade.sl || '',
+      qty: firstLeg.qty || trade.quantity || '',
+      charges: firstLeg.charges ?? 0,
+      tags: (trade.tags || []).join(', '),
+    };
+    this.render();
+  }
+
+  close() {
+    this.innerHTML = '';
+  }
+
+  render() {
+    const v = this._initial;
+    const isEdit = this._mode === 'edit';
+
+    this.innerHTML = `
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" data-backdrop>
+        <div class="w-full max-w-4xl rounded-lg border border-gray-6 bg-gray-2 p-6 shadow-lg text-gray-12 max-h-[92dvh] overflow-y-auto">
+          <div class="flex items-center justify-between border-b border-gray-6 pb-3 mb-4">
+            <h2 class="text-lg font-semibold">${isEdit ? `Edit Trade (${esc(v.symbol)})` : 'New Trade'}</h2>
+            <button data-close class="w-8 h-8 rounded-md hover:bg-gray-a4 text-gray-11">✕</button>
+          </div>
+          <form data-form class="space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <label class="text-xs font-medium text-gray-11">Date*
+                <input name="date" type="date" required value="${esc(v.date)}" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              </label>
+              <label class="text-xs font-medium text-gray-11">Type*
+                <select name="type" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12">
+                  <option value="Long" ${v.type === 'Long' ? 'selected' : ''}>Long</option>
+                  <option value="Short" ${v.type === 'Short' ? 'selected' : ''}>Short</option>
+                </select>
+              </label>
+              <label class="text-xs font-medium text-gray-11">Timeframe*
+                <select name="timeframe" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12">
+                  <option value="Daily" ${v.timeframe === 'Daily' ? 'selected' : ''}>Daily</option>
+                  <option value="Weekly" ${v.timeframe === 'Weekly' ? 'selected' : ''}>Weekly</option>
+                </select>
+              </label>
+              <label class="text-xs font-medium text-gray-11">Symbol*
+                <input name="symbol" type="text" required value="${esc(v.symbol)}" placeholder="e.g. INFY" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 uppercase" />
+              </label>
+              <label class="text-xs font-medium text-gray-11">Price*
+                <input name="price" type="number" step="0.05" required value="${esc(v.price)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              </label>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
+              <label class="text-xs font-medium text-gray-11">Stoploss*
+                <input name="sl" type="number" step="0.05" required value="${esc(v.sl)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              </label>
+              <div class="text-xs text-gray-11">Stoploss %<div data-calc="slPct" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
+              <div class="text-xs text-gray-11">New Open Risk<div data-calc="risk" class="mt-2 text-sm font-mono-num font-semibold text-red-text">—</div></div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
+              <label class="text-xs font-medium text-gray-11">Quantity*
+                <input name="qty" type="number" min="1" step="1" required value="${esc(v.qty)}" placeholder="100" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              </label>
+              <div class="text-xs text-gray-11">RPT<div data-calc="rpt" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
+              <div class="text-xs text-gray-11">Position Size<div data-calc="size" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
+              <div class="text-xs text-gray-11">Tags
+                <input name="tags" type="text" value="${esc(v.tags)}" placeholder="Breakout, Leader" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-xs text-gray-12" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6 items-end">
+              <label class="text-xs font-medium text-gray-11">Charges*
+                <input name="charges" type="number" step="1" value="${esc(v.charges)}" placeholder="Auto or manual" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              </label>
+              <div class="text-xs text-gray-11">Charges Calculator
+                <div class="mt-1.5 flex items-center gap-3 text-xs text-gray-12">
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" checked /> Equity</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" /> Futures</label>
+                </div>
+              </div>
+              <button type="button" data-auto-charges class="h-9 px-3 rounded-md border border-gray-7 hover:bg-gray-a4 text-xs font-medium">Estimate Charges</button>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" data-close class="h-9 px-4 rounded-md border border-gray-7 hover:bg-gray-a4 text-sm font-medium">Cancel</button>
+              <button type="submit" class="h-9 px-5 rounded-md bg-accent-9 hover:opacity-90 text-sm font-medium text-white">${isEdit ? 'Save Changes' : 'Create'}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+
+    const form = this.querySelector('[data-form]');
+    const updateCalcs = () => {
+      const price = Number(form.price.value || 0);
+      const sl = Number(form.sl.value || 0);
+      const qty = Number(form.qty.value || 0);
+      const slPct = price > 0 && sl > 0 ? (Math.abs(price - sl) / price) * 100 : 0;
+      const rpt = price > 0 && sl > 0 && qty > 0 ? Math.abs(price - sl) * qty : 0;
+      const size = price * qty;
+      this.querySelector('[data-calc="slPct"]').textContent = slPct ? formatPct(slPct, 2) : '—';
+      this.querySelector('[data-calc="risk"]').textContent = rpt ? `-${formatINR(rpt)}` : '—';
+      this.querySelector('[data-calc="rpt"]').textContent = rpt ? formatINR(rpt) : '—';
+      this.querySelector('[data-calc="size"]').textContent = size ? formatINR(size) : '—';
+    };
+
+    form.addEventListener('input', updateCalcs);
+    updateCalcs();
+
+    this.querySelector('[data-auto-charges]').addEventListener('click', () => {
+      const turnover = Number(form.price.value || 0) * Number(form.qty.value || 0);
+      const rate = form.seg.value === 'fut' ? 0.0003 : 0.0012;
+      form.charges.value = Math.round(turnover * rate + 40);
+    });
+
+    this.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => this.close()));
+    this.querySelector('[data-backdrop]').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) this.close();
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const symbol = form.symbol.value.trim().toUpperCase();
+      const meta = MOCK_STOCK_META[symbol] || { name: symbol, sector: 'Equities', industry: 'General' };
+      const tags = form.tags.value.split(',').map((s) => s.trim()).filter(Boolean);
+      const payload = {
+        symbol,
+        name: meta.name,
+        exchange: 'NSE',
+        sector: meta.sector,
+        industry: meta.industry,
+        type: form.type.value,
+        timeframe: form.timeframe.value,
+        initialSl: Number(form.sl.value),
+        currentSl: Number(form.sl.value),
+        tags,
+        date: form.date.value,
+        price: Number(form.price.value),
+        qty: Number(form.qty.value),
+        charges: Number(form.charges.value || 0),
+      };
+      this.dispatchEvent(new CustomEvent('save-trade', { bubbles: true, composed: true, detail: { mode: this._mode, tradeId: this._tradeId, payload } }));
+      this.close();
+    });
+  }
+}
+
+customElements.define('app-trade-modal', AppTradeModal);

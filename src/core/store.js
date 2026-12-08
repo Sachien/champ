@@ -1,0 +1,143 @@
+import { loadJournalDB, saveJournalDB, importJournalJSON, resetJournalDB } from './journal-storage.js';
+import { todayISO } from './formatters.js';
+
+/**
+ * @typedef {import('./journal-storage.js').JournalDatabase} JournalDatabase
+ * @typedef {import('./journal-storage.js').JournalAccount} JournalAccount
+ * @typedef {import('./journal-storage.js').TradeRecord} TradeRecord
+ * @typedef {import('./journal-storage.js').TradeLeg} TradeLeg
+ */
+
+let state = loadJournalDB();
+const listeners = new Set();
+
+function applyThemeClass(theme) {
+  const root = document.documentElement;
+  root.classList.remove('light', 'dark', 'light-theme', 'dark-theme');
+  root.classList.add(...(theme === 'dark' ? ['dark', 'dark-theme'] : ['light', 'light-theme']));
+}
+
+applyThemeClass(state.settings?.theme || 'light');
+
+function notify() {
+  saveJournalDB(state);
+  applyThemeClass(state.settings?.theme || 'light');
+  listeners.forEach((fn) => fn(state));
+}
+
+/** @returns {JournalDatabase} */
+export function getState() { return state; }
+
+/** @param {(draft: JournalDatabase) => JournalDatabase|void} updater */
+export function setState(updater) {
+  const draft = structuredClone(state);
+  state = updater(draft) || draft;
+  notify();
+}
+
+/**
+ * @param {(state: JournalDatabase) => void} listener
+ * @returns {() => void}
+ */
+export function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/**
+ * @param {JournalDatabase} [db=state]
+ * @returns {JournalAccount}
+ */
+export function getActiveJournal(db = state) {
+  return db.journals.find((j) => j.id === db.activeJournalId) || db.journals[0];
+}
+
+const withJournal = (fn) => setState((draft) => { fn(getActiveJournal(draft), draft); });
+
+/** @param {'light'|'dark'} [theme] */
+export function setTheme(theme) {
+  setState((d) => { d.settings.theme = theme || (d.settings.theme === 'dark' ? 'light' : 'dark'); });
+}
+
+/** @param {string} journalId */
+export function setActiveJournal(journalId) {
+  setState((d) => { if (d.journals.some((j) => j.id === journalId)) d.activeJournalId = journalId; });
+}
+
+/**
+ * @param {Omit<TradeRecord, 'id'|'sno'>} tradeInput
+ * @returns {string}
+ */
+export function addTrade(tradeInput) {
+  const id = `t-${Date.now()}`;
+  withJournal((j) => {
+    const maxSno = j.trades.reduce((m, t) => Math.max(m, t.sno || 0), 0);
+    j.trades.unshift({ ...tradeInput, id, sno: maxSno + 1 });
+  });
+  return id;
+}
+
+/** @param {string} tradeId @param {Partial<TradeRecord>} patch */
+export function updateTrade(tradeId, patch) {
+  withJournal((j) => {
+    const trade = j.trades.find((t) => t.id === tradeId);
+    if (trade) Object.assign(trade, patch);
+  });
+}
+
+/** @param {string} tradeId @param {Omit<TradeLeg, 'id'>} leg */
+export function addTradeLeg(tradeId, leg) {
+  withJournal((j) => {
+    const trade = j.trades.find((t) => t.id === tradeId);
+    if (trade) trade.legs.push({ ...leg, id: `leg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` });
+  });
+}
+
+/** @param {string} tradeId @param {string} legId */
+export function deleteTradeLeg(tradeId, legId) {
+  withJournal((j) => {
+    const trade = j.trades.find((t) => t.id === tradeId);
+    if (trade && trade.legs.length > 1) trade.legs = trade.legs.filter((l) => l.id !== legId);
+  });
+}
+
+/** @param {string} tradeId @param {string} text */
+export function addTradeNote(tradeId, text) {
+  if (!text.trim()) return;
+  withJournal((j) => {
+    const trade = j.trades.find((t) => t.id === tradeId);
+    if (trade) trade.notes.unshift({ id: `n-${Date.now()}`, date: todayISO(), text: text.trim() });
+  });
+}
+
+/** @param {string} symbol @param {number} price */
+export function setLtpOverride(symbol, price) {
+  withJournal((j) => { j.ltpOverrides[symbol] = Number(price); });
+}
+
+/** @param {'trade'|'positionManager'} gridKey @param {string[]} columns */
+export function setVisibleColumns(gridKey, columns) {
+  setState((d) => { d.settings.visibleColumns[gridKey] = columns; });
+}
+
+/** @param {{ label: string, date: string, amount: number }} adj */
+export function addAdjustment(adj) {
+  withJournal((j) => { j.adjustments.unshift({ id: `adj-${Date.now()}`, ...adj, amount: Number(adj.amount) }); });
+}
+
+/** @param {string} adjId */
+export function deleteAdjustment(adjId) {
+  withJournal((j) => { j.adjustments = j.adjustments.filter((a) => a.id !== adjId); });
+}
+
+/** @param {string} jsonStr */
+export function importDatabase(jsonStr) {
+  state = importJournalJSON(jsonStr);
+  notify();
+}
+
+/** Resets store database to default mock data. */
+export function resetDatabase() {
+  state = resetJournalDB();
+  notify();
+}
