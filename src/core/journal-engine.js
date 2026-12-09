@@ -1,4 +1,6 @@
 import { computeSummaryMatrix } from './summary-engine.js';
+import { todayISO } from './formatters.js';
+import { getDaysAndTradingDays } from './utils.js';
 
 export { computeSummaryMatrix };
 
@@ -24,7 +26,7 @@ function calcDays(startISO, endISO) {
  * @param {string} [refDate='2026-12-09']
  * @returns {Object}
  */
-export function computeTradeMetrics(trade, ltpMap = {}, ltpOverrides = {}, refDate = '2026-12-09') {
+export function computeTradeMetrics(trade, ltpMap = {}, ltpOverrides = {}, refDate = todayISO()) {
   const entries = (trade.legs || []).filter((l) => l.side === 'ENTRY');
   const exits = (trade.legs || []).filter((l) => l.side === 'EXIT');
   const totalQty = entries.reduce((s, l) => s + Number(l.qty || 0), 0);
@@ -44,7 +46,7 @@ export function computeTradeMetrics(trade, ltpMap = {}, ltpOverrides = {}, refDa
   const sortedExits = [...exits].sort((a, b) => a.date.localeCompare(b.date));
   const entryDate = sortedEntries[0]?.date || '';
   const latestExitDate = sortedExits.length ? sortedExits[sortedExits.length - 1].date : null;
-  const { days, tradingDays } = calcDays(entryDate, isClosed && latestExitDate ? latestExitDate : refDate);
+  const { days, tradingDays } = getDaysAndTradingDays(entryDate, isClosed && latestExitDate ? latestExitDate : refDate);
 
   const initialSl = Number(trade.initialSl || 0);
   const currentSl = Number(trade.currentSl ?? initialSl);
