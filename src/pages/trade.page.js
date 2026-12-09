@@ -44,7 +44,8 @@ function render() {
   syncNavbar();
   const st = getState();
   const journal = getActiveJournal(st);
-  const allComputed = journal.trades.map((t) => computeTradeMetrics(t, ui.ltpMap, journal.ltpOverrides));
+  const ltpMap = { ...ui.ltpMap, ...(journal.ltpMap || {}) };
+  const allComputed = journal.trades.map((t) => computeTradeMetrics(t, ltpMap, journal.ltpOverrides));
   const filtered = filterTrades(allComputed, { search: ui.search, quickFilter: ui.quickFilter });
   ui.computed = sortTrades(filtered, ui.sortRules);
 

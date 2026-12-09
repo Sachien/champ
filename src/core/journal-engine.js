@@ -58,9 +58,12 @@ export function computeTradeMetrics(trade, ltpMap = {}, ltpOverrides = {}, refDa
   const rr = rpt > 0 && exitQty > 0 ? netProfit / rpt : null;
   const tradeGainPct = avgExit !== null && avgEntry > 0 ? (dir * (avgExit - avgEntry) / avgEntry) * 100 : null;
 
-  const quote = ltpMap[trade.symbol] || { ltp: avgEntry, prevClose: avgEntry };
-  const cmp = Number(ltpOverrides[trade.symbol] ?? quote.ltp ?? avgEntry);
-  const changePct = quote.prevClose ? ((cmp - quote.prevClose) / quote.prevClose) * 100 : 0;
+  const importedQuote = ltpMap[`${trade.exchange}:${trade.symbol}`];
+  const quote = importedQuote || ltpMap[trade.symbol] || { ltp: avgEntry, prevClose: avgEntry };
+  const cmp = Number(importedQuote?.ltp ?? ltpOverrides[trade.symbol] ?? quote.ltp ?? avgEntry);
+  const changePct = trade.type === 'Short'
+    ? (cmp > 0 ? ((avgEntry - cmp) / cmp) * 100 : 0)
+    : (avgEntry > 0 ? ((cmp - avgEntry) / avgEntry) * 100 : 0);
   const exposure = openQty * cmp;
   const rawSlDiff = trade.type === 'Short' ? avgEntry - currentSl : currentSl - avgEntry;
   const openRisk = openQty > 0 ? Math.min(0, rawSlDiff * openQty) : 0;

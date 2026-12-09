@@ -36,6 +36,34 @@ import { MOCK_STOCK_META, generateMockOHLCV } from './mock-data.js';
 const ltpCache = new Map();
 const chartCache = new Map();
 
+/**
+ * Converts a copied market LTP response into an exchange-qualified quote map.
+ * @param {string} jsonString
+ * @returns {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>}
+ */
+export function parseLtpResponse(jsonString) {
+  let data;
+  try {
+    data = JSON.parse(jsonString);
+  } catch {
+    throw new Error('Paste a valid JSON LTP response');
+  }
+  if (!Array.isArray(data?.ltps) || data.ltps.length === 0) {
+    throw new Error('LTP response must contain a non-empty ltps array');
+  }
+
+  return Object.fromEntries(data.ltps.map((item, index) => {
+    const symbol = typeof item?.ticker?.symbol === 'string' ? item.ticker.symbol.trim() : '';
+    const exchange = typeof item?.ticker?.exchange === 'string' ? item.ticker.exchange.trim() : '';
+    const ltp = Number(item?.close);
+    const date = item?.date;
+    if (!symbol || !exchange || !Number.isFinite(ltp) || ltp <= 0 || typeof date !== 'string' || !date) {
+      throw new Error(`LTP response contains an invalid quote at index ${index}`);
+    }
+    return [`${exchange}:${symbol}`, { symbol, exchange, ltp, date }];
+  }));
+}
+
 /** Optional base URL if user connects a read-only external market proxy; empty = offline mock mode. */
 let marketApiBaseUrl = '';
 

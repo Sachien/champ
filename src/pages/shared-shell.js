@@ -21,6 +21,7 @@ import {
   deleteAdjustment,
   importDatabase,
   resetDatabase,
+  setLtpMap,
 } from '../core/store.js';
 import { exportJournalJSON } from '../core/journal-storage.js';
 
@@ -53,6 +54,30 @@ export function wireSharedShell(getComputedTrades) {
   document.addEventListener('toggle-theme', () => setTheme());
   document.addEventListener('open-help', () => settingsPop?.openHelp());
   document.addEventListener('open-backup', () => settingsPop?.openBackup(exportJournalJSON()));
+  document.addEventListener('open-ltp', () => {
+    const tickers = [];
+    const seen = new Set();
+    getComputedTrades().forEach((trade) => {
+      if (!(trade.openQty > 0) || trade.archived) return;
+      const ticker = { exchange: trade.exchange || 'NSE', symbol: trade.symbol };
+      const key = `${ticker.exchange}:${ticker.symbol}`;
+      if (!ticker.symbol || seen.has(key)) return;
+      seen.add(key);
+      tickers.push(ticker);
+    });
+
+    if (tickers.length) {
+      const params = new URLSearchParams();
+      tickers.forEach((ticker, index) => {
+        params.set(`tickers[${index}][exchange]`, ticker.exchange);
+        params.set(`tickers[${index}][symbol]`, ticker.symbol);
+      });
+      params.set('_data', 'routes/_protected.market.ltps');
+      window.open(`https://championjournal.com/market/ltps?${params}`, '_blank', 'noopener');
+    }
+    settingsPop?.openLtpImport(tickers.length);
+  });
+  document.addEventListener('import-ltp', (e) => setLtpMap(e.detail.ltpMap));
 
   document.addEventListener('save-trade', (e) => {
     const { mode, tradeId, payload } = e.detail;

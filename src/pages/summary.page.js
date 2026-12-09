@@ -21,7 +21,7 @@ const { syncNavbar } = wireSharedShell(() => ui.computed);
 function render() {
   syncNavbar();
   const journal = getActiveJournal(getState());
-  const allComputed = journal.trades.map((t) => computeTradeMetrics(t, {}, journal.ltpOverrides));
+  const allComputed = journal.trades.map((t) => computeTradeMetrics(t, journal.ltpMap || {}, journal.ltpOverrides));
   ui.computed = filterTrades(allComputed, { quickFilter: ui.quickFilter });
 
   toolbar.setAttribute('tab', ui.granularity);

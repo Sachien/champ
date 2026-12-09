@@ -63,6 +63,7 @@ export const STORAGE_KEY = 'champion_journal_db_v1';
  * @property {SavedFilter[]} savedFilters
  * @property {AdjustmentEntry[]} adjustments
  * @property {Record<string, number>} ltpOverrides
+ * @property {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>} ltpMap
  */
 
 /**
@@ -124,6 +125,7 @@ export function createDefaultJournalDB() {
           { id: 'adj-2', date: '2026-10-12', label: 'Dividend Credit', amount: 1850 },
         ],
         ltpOverrides: {},
+        ltpMap: {},
       },
     ],
   };

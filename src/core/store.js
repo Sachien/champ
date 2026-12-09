@@ -115,6 +115,11 @@ export function setLtpOverride(symbol, price) {
   withJournal((j) => { j.ltpOverrides[symbol] = Number(price); });
 }
 
+/** @param {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>} ltpMap */
+export function setLtpMap(ltpMap) {
+  withJournal((j) => { j.ltpMap = { ...(j.ltpMap || {}), ...ltpMap }; });
+}
+
 /** @param {'trade'|'positionManager'} gridKey @param {string[]} columns */
 export function setVisibleColumns(gridKey, columns) {
   setState((d) => { d.settings.visibleColumns[gridKey] = columns; });

@@ -11,6 +11,7 @@
  * - toggle-theme: user clicked theme toggle icon
  * - open-backup: user clicked profile/backup icon
  * - open-help: user clicked "Need Help?"
+ * - open-ltp: user clicked LTP
  */
 import { esc } from '../core/formatters.js';
 
@@ -73,6 +74,9 @@ class AppNavbar extends HTMLElement {
             <button data-act="new-trade" title="Add New Trade" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
               <span>+ Trade</span>
             </button>
+            <button data-act="ltp" title="Import LTP data" class="inline-flex items-center justify-center h-8 px-2.5 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
+              LTP
+            </button>
             <button data-act="theme" title="Toggle theme" class="inline-flex items-center justify-center w-8 h-8 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-gray-12 text-sm">
               ${isDark ? '☾' : '☀'}
             </button>
@@ -86,6 +90,9 @@ class AppNavbar extends HTMLElement {
 
     this.querySelector('[data-act="new-trade"]')?.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('open-new-trade', { bubbles: true, composed: true }));
+    });
+    this.querySelector('[data-act="ltp"]')?.addEventListener('click', () => {
+      this.dispatchEvent(new CustomEvent('open-ltp', { bubbles: true, composed: true }));
     });
     this.querySelector('[data-act="theme"]')?.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('toggle-theme', { bubbles: true, composed: true }));

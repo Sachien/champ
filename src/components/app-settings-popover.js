@@ -15,6 +15,7 @@
  * - delete-adjustment: { detail: { id } }
  */
 import { esc, formatDateDisplay, formatINR, todayISO } from '../core/formatters.js';
+import { parseLtpResponse } from '../core/market-api.js';
 
 class AppSettingsPopover extends HTMLElement {
   close() {
@@ -95,6 +96,35 @@ class AppSettingsPopover extends HTMLElement {
     });
   }
 
+  openLtpImport(openPositionCount) {
+    this.wrapModal('Import LTP Data', `
+      <p class="text-xs text-gray-11 mb-2">${openPositionCount
+        ? `Opened a market tab for ${openPositionCount} open position${openPositionCount === 1 ? '' : 's'}. Paste its JSON response below.`
+        : 'No open positions were found to request LTP data for.'}</p>
+      <label class="block text-xs font-medium text-gray-11">LTP response JSON
+        <textarea data-ltp-json rows="10" placeholder="Paste the LTP JSON response here" class="mt-1 w-full p-2 rounded border border-gray-7 bg-gray-1 font-mono-num text-[11px]"></textarea>
+      </label>
+      <p data-ltp-error class="hidden mt-2 text-xs text-red-text" role="alert"></p>
+      <div class="flex justify-end gap-2 pt-3">
+        <button data-close class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Cancel</button>
+        <button data-save-ltp class="h-8 px-4 rounded bg-accent-9 text-white text-xs font-medium">Save LTP data</button>
+      </div>
+    `);
+
+    this.querySelector('[data-save-ltp]').addEventListener('click', () => {
+      try {
+        const ltpMap = parseLtpResponse(this.querySelector('[data-ltp-json]').value);
+        this.dispatchEvent(new CustomEvent('import-ltp', { bubbles: true, composed: true, detail: { ltpMap } }));
+        this.close();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unable to import LTP data';
+        const errorElement = this.querySelector('[data-ltp-error]');
+        errorElement.textContent = message;
+        errorElement.classList.remove('hidden');
+      }
+    });
+  }
+
   openAdjustments(adjustments) {
     const list = (adjustments || []).map((a) => `
       <div class="flex items-center justify-between py-1.5 px-2 border-b border-gray-6 text-xs">
@@ -139,6 +169,7 @@ class AppSettingsPopover extends HTMLElement {
         <li><strong class="text-gray-12">100% Client-Side:</strong> All trades, legs, notes, and calculations run locally in your browser and persist in <code>localStorage</code>.</li>
         <li><strong class="text-gray-12">Trades Page:</strong> Click any symbol to inspect legs, pyramid/exit, add notes, or view its OHLCV chart.</li>
         <li><strong class="text-gray-12">Position Manager:</strong> Click underlined <em>Current SL</em> or <em>CMP</em> values to update open risk and unrealised gains live.</li>
+        <li><strong class="text-gray-12">LTP:</strong> Open the market quote tab, copy its JSON response, then paste and save it to use those LTPs across the journal.</li>
         <li><strong class="text-gray-12">Backup:</strong> Use the <strong>JSON</strong> button in the header to export or restore your entire database.</li>
       </ul>
     `);
