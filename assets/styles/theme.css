@@ -145,10 +145,6 @@ body {
   background-color: var(--sand-3);
 }
 
-.cj-grid tbody tr:hover td {
-  background-color: var(--sand-a4) !important;
-}
-
 .cj-sticky-left {
   position: sticky;
   z-index: 15;

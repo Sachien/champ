@@ -1,6 +1,6 @@
 import { computeSummaryMatrix } from "./summary-engine.js";
 import { todayISO } from "./formatters.js";
-import { getDaysAndTradingDays } from "./utils.js";
+import { getDaysAndTradingDays } from "../utils/dates.js";
 
 export { computeSummaryMatrix };
 

@@ -130,7 +130,7 @@ class AppTradeDetailModal extends HTMLElement {
             <form data-leg-form class="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-2 border-t border-gray-6">
               <select name="side" class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs"><option value="EXIT">EXIT</option><option value="ENTRY">PYRAMID (ENTRY)</option></select>
               <input name="date" type="date" value="${todayISO()}" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
-              <input name="price" type="number" step="0.05" placeholder="Price" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
+              <input name="price" type="number" step="0.01" placeholder="Price" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <input name="qty" type="number" min="1" placeholder="Qty" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <input name="charges" type="number" value="0" placeholder="Charges" class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <button type="submit" class="h-8 px-3 rounded bg-accent-9 text-white text-xs font-medium">+ Add Leg</button>

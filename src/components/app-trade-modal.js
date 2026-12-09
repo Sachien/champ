@@ -10,6 +10,7 @@
  */
 import { MOCK_STOCK_META } from "../core/mock-data.js";
 import { esc, formatINR, formatPct, todayISO } from "../core/formatters.js";
+import { calculateBrokerage } from "../utils/trades.js";
 
 class AppTradeModal extends HTMLElement {
   openCreate() {
@@ -83,13 +84,13 @@ class AppTradeModal extends HTMLElement {
                 <input name="symbol" type="text" required value="${esc(v.symbol)}" placeholder="e.g. INFY" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 uppercase" />
               </label>
               <label class="text-xs font-medium text-gray-11">Price*
-                <input name="price" type="number" step="0.05" required value="${esc(v.price)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+                <input name="price" type="number" step="0.01" required value="${esc(v.price)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
               <label class="text-xs font-medium text-gray-11">Stoploss*
-                <input name="sl" type="number" step="0.05" required value="${esc(v.sl)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+                <input name="sl" type="number" step="0.01" required value="${esc(v.sl)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
               <div class="text-xs text-gray-11">Stoploss %<div data-calc="slPct" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
               <div class="text-xs text-gray-11">New Open Risk<div data-calc="risk" class="mt-2 text-sm font-mono-num font-semibold text-red-text">—</div></div>
@@ -108,7 +109,7 @@ class AppTradeModal extends HTMLElement {
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6 items-end">
               <label class="text-xs font-medium text-gray-11">Charges*
-                <input name="charges" type="number" step="1" value="${esc(v.charges)}" placeholder="Auto or manual" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+                <input name="charges" type="number" step="0.01" value="${esc(v.charges)}" placeholder="Auto or manual" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
               <div class="text-xs text-gray-11">Charges Calculator
                 <div class="mt-1.5 flex items-center gap-3 text-xs text-gray-12">
@@ -116,7 +117,6 @@ class AppTradeModal extends HTMLElement {
                   <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" /> Futures</label>
                 </div>
               </div>
-              <button type="button" data-auto-charges class="h-9 px-3 rounded-md border border-gray-7 hover:bg-gray-a4 text-xs font-medium">Estimate Charges</button>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
@@ -150,17 +150,33 @@ class AppTradeModal extends HTMLElement {
       this.querySelector('[data-calc="size"]').textContent = size
         ? formatINR(size)
         : "—";
+      updateCharges();
+    };
+
+    const updateCharges = () => {
+      // const turnover =
+      //   Number(form.price.value || 0) * Number(form.qty.value || 0);
+      // const rate = form.seg.value === "fut" ? 0.0003 : 0.0012;
+      // form.charges.value = Math.round(turnover * rate + 40);
+
+      if (
+        form.seg.value &&
+        form.type.value &&
+        form.qty.value &&
+        form.price.value
+      ) {
+        form.charges.value = calculateBrokerage(
+          form.seg.value,
+          form.type.value === "Long" ? "buy" : "sell",
+          Number(form.qty.value || 0),
+          Number(form.price.value || 0),
+          "NSE",
+        );
+      }
     };
 
     form.addEventListener("input", updateCalcs);
     updateCalcs();
-
-    this.querySelector("[data-auto-charges]").addEventListener("click", () => {
-      const turnover =
-        Number(form.price.value || 0) * Number(form.qty.value || 0);
-      const rate = form.seg.value === "fut" ? 0.0003 : 0.0012;
-      form.charges.value = Math.round(turnover * rate + 40);
-    });
 
     this.querySelectorAll("[data-close]").forEach((b) =>
       b.addEventListener("click", () => this.close()),
