@@ -26,7 +26,7 @@ function pnlCls(v) {
   return "cj-pnl-neutral";
 }
 
-function formatCell(row, key, mode) {
+function formatCell(row, key) {
   switch (key) {
     case "date":
     case "latestExitDate":
@@ -132,7 +132,7 @@ class AppTradeTable extends HTMLElement {
                       ? "text-center"
                       : "text-left";
                 const mono = c.mono ? "font-mono-num" : "";
-                return `<td class="${align} ${mono}">${formatCell(r, c.key, mode)}</td>`;
+                return `<td class="${align} ${mono}">${formatCell(r, c.key)}</td>`;
               })
               .join("");
 

@@ -27,53 +27,53 @@ export const MOCK_STOCK_META = {
   // DIVISLAB: { name: 'Divi\'s Laboratories', sector: 'Healthcare', industry: 'Pharmaceuticals', ltp: 5980.0, prevClose: 5910.0 },
 };
 
-function makeTrade(
-  id,
-  sno,
-  symbol,
-  type,
-  tf,
-  date,
-  entry,
-  sl,
-  qty,
-  charges,
-  exitLegs = [],
-  tags = [],
-  notes = [],
-  currentSl = null,
-) {
-  const meta = MOCK_STOCK_META[symbol] || {
-    name: symbol,
-    sector: "Equities",
-    industry: "General",
-  };
-  const legs = [
-    { id: `${id}-l1`, side: "ENTRY", date, price: entry, qty, charges },
-    ...exitLegs.map((ex, i) => ({
-      id: `${id}-x${i + 1}`,
-      side: ex.side || "EXIT",
-      ...ex,
-    })),
-  ];
-  return {
-    id,
-    sno,
-    symbol,
-    name: meta.name,
-    exchange: "NSE",
-    sector: meta.sector,
-    industry: meta.industry,
-    type,
-    timeframe: tf,
-    initialSl: sl,
-    currentSl: currentSl ?? sl,
-    tags,
-    notes,
-    archived: false,
-    legs,
-  };
-}
+// function makeTrade(
+//   id,
+//   sno,
+//   symbol,
+//   type,
+//   tf,
+//   date,
+//   entry,
+//   sl,
+//   qty,
+//   charges,
+//   exitLegs = [],
+//   tags = [],
+//   notes = [],
+//   currentSl = null,
+// ) {
+//   const meta = MOCK_STOCK_META[symbol] || {
+//     name: symbol,
+//     sector: "Equities",
+//     industry: "General",
+//   };
+//   const legs = [
+//     { id: `${id}-l1`, side: "ENTRY", date, price: entry, qty, charges },
+//     ...exitLegs.map((ex, i) => ({
+//       id: `${id}-x${i + 1}`,
+//       side: ex.side || "EXIT",
+//       ...ex,
+//     })),
+//   ];
+//   return {
+//     id,
+//     sno,
+//     symbol,
+//     name: meta.name,
+//     exchange: "NSE",
+//     sector: meta.sector,
+//     industry: meta.industry,
+//     type,
+//     timeframe: tf,
+//     initialSl: sl,
+//     currentSl: currentSl ?? sl,
+//     tags,
+//     notes,
+//     archived: false,
+//     legs,
+//   };
+// }
 
 // prettier-ignore
 export const DEFAULT_TRADES = [

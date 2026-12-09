@@ -5,20 +5,6 @@ import { getDaysAndTradingDays } from "./utils.js";
 export { computeSummaryMatrix };
 
 /**
- * Computes calendar days and approximate trading days between two ISO dates.
- * @param {string} startISO
- * @param {string} endISO
- * @returns {{ days: number, tradingDays: number }}
- */
-function calcDays(startISO, endISO) {
-  const start = new Date(startISO);
-  const end = new Date(endISO);
-  const days = Math.max(0, Math.round((end - start) / 86400000));
-  const tradingDays = Math.max(0, Math.round(days * (5 / 7)));
-  return { days, tradingDays };
-}
-
-/**
  * Pure trade calculator computing all metrics for /trade and /position-manager.
  * @param {import('./journal-storage.js').TradeRecord} trade
  * @param {Record<string, { ltp: number, prevClose: number }>} [ltpMap={}]
