@@ -2,7 +2,20 @@
  * Formatting helpers for Indian numbers (en-IN), prices, R-multiples, and dates.
  */
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /**
  * Formats a number using Indian digit grouping (e.g. 1,03,84,046).
@@ -11,8 +24,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
  * @returns {string}
  */
 export function formatINR(value, decimals = 0) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  return Number(value).toLocaleString('en-IN', {
+  if (value === null || value === undefined || Number.isNaN(Number(value)))
+    return "—";
+  return Number(value).toLocaleString("en-IN", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
@@ -24,7 +38,8 @@ export function formatINR(value, decimals = 0) {
  * @returns {string}
  */
 export function formatPrice(value) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value)))
+    return "—";
   return formatINR(value, 2);
 }
 
@@ -35,7 +50,8 @@ export function formatPrice(value) {
  * @returns {string}
  */
 export function formatPct(value, decimals = 2) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value)))
+    return "—";
   return `${Number(value).toFixed(decimals)}%`;
 }
 
@@ -46,7 +62,8 @@ export function formatPct(value, decimals = 2) {
  * @returns {string}
  */
 export function formatR(value, withSuffix = true) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+  if (value === null || value === undefined || Number.isNaN(Number(value)))
+    return "—";
   const num = Number(value).toFixed(2);
   return withSuffix ? `${num}R` : num;
 }
@@ -57,8 +74,8 @@ export function formatR(value, withSuffix = true) {
  * @returns {string}
  */
 export function formatDateDisplay(isoDate) {
-  if (!isoDate) return '—';
-  const parts = isoDate.split('-');
+  if (!isoDate) return "—";
+  const parts = isoDate.split("-");
   if (parts.length !== 3) return isoDate;
   const [y, m, d] = parts;
   const month = MONTHS[Number(m) - 1] || m;
@@ -79,9 +96,9 @@ export function todayISO() {
  * @returns {string}
  */
 export function esc(str) {
-  return String(str ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }

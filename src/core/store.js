@@ -1,5 +1,10 @@
-import { loadJournalDB, saveJournalDB, importJournalJSON, resetJournalDB } from './journal-storage.js';
-import { todayISO } from './formatters.js';
+import {
+  loadJournalDB,
+  saveJournalDB,
+  importJournalJSON,
+  resetJournalDB,
+} from "./journal-storage.js";
+import { todayISO } from "./formatters.js";
 
 /**
  * @typedef {import('./journal-storage.js').JournalDatabase} JournalDatabase
@@ -13,20 +18,24 @@ const listeners = new Set();
 
 function applyThemeClass(theme) {
   const root = document.documentElement;
-  root.classList.remove('light', 'dark', 'light-theme', 'dark-theme');
-  root.classList.add(...(theme === 'dark' ? ['dark', 'dark-theme'] : ['light', 'light-theme']));
+  root.classList.remove("light", "dark", "light-theme", "dark-theme");
+  root.classList.add(
+    ...(theme === "dark" ? ["dark", "dark-theme"] : ["light", "light-theme"]),
+  );
 }
 
-applyThemeClass(state.settings?.theme || 'light');
+applyThemeClass(state.settings?.theme || "light");
 
 function notify() {
   saveJournalDB(state);
-  applyThemeClass(state.settings?.theme || 'light');
+  applyThemeClass(state.settings?.theme || "light");
   listeners.forEach((fn) => fn(state));
 }
 
 /** @returns {JournalDatabase} */
-export function getState() { return state; }
+export function getState() {
+  return state;
+}
 
 /** @param {(draft: JournalDatabase) => JournalDatabase|void} updater */
 export function setState(updater) {
@@ -52,16 +61,25 @@ export function getActiveJournal(db = state) {
   return db.journals.find((j) => j.id === db.activeJournalId) || db.journals[0];
 }
 
-const withJournal = (fn) => setState((draft) => { fn(getActiveJournal(draft), draft); });
+const withJournal = (fn) =>
+  setState((draft) => {
+    fn(getActiveJournal(draft), draft);
+  });
 
 /** @param {'light'|'dark'} [theme] */
 export function setTheme(theme) {
-  setState((d) => { d.settings.theme = theme || (d.settings.theme === 'dark' ? 'light' : 'dark'); });
+  setState((d) => {
+    d.settings.theme =
+      theme || (d.settings.theme === "dark" ? "light" : "dark");
+  });
 }
 
 /** @param {string} journalId */
 export function setActiveJournal(journalId) {
-  setState((d) => { if (d.journals.some((j) => j.id === journalId)) d.activeJournalId = journalId; });
+  setState((d) => {
+    if (d.journals.some((j) => j.id === journalId))
+      d.activeJournalId = journalId;
+  });
 }
 
 /**
@@ -89,7 +107,11 @@ export function updateTrade(tradeId, patch) {
 export function addTradeLeg(tradeId, leg) {
   withJournal((j) => {
     const trade = j.trades.find((t) => t.id === tradeId);
-    if (trade) trade.legs.push({ ...leg, id: `leg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` });
+    if (trade)
+      trade.legs.push({
+        ...leg,
+        id: `leg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      });
   });
 }
 
@@ -97,7 +119,8 @@ export function addTradeLeg(tradeId, leg) {
 export function deleteTradeLeg(tradeId, legId) {
   withJournal((j) => {
     const trade = j.trades.find((t) => t.id === tradeId);
-    if (trade && trade.legs.length > 1) trade.legs = trade.legs.filter((l) => l.id !== legId);
+    if (trade && trade.legs.length > 1)
+      trade.legs = trade.legs.filter((l) => l.id !== legId);
   });
 }
 
@@ -106,33 +129,52 @@ export function addTradeNote(tradeId, text) {
   if (!text.trim()) return;
   withJournal((j) => {
     const trade = j.trades.find((t) => t.id === tradeId);
-    if (trade) trade.notes.unshift({ id: `n-${Date.now()}`, date: todayISO(), text: text.trim() });
+    if (trade)
+      trade.notes.unshift({
+        id: `n-${Date.now()}`,
+        date: todayISO(),
+        text: text.trim(),
+      });
   });
 }
 
 /** @param {string} symbol @param {number} price */
 export function setLtpOverride(symbol, price) {
-  withJournal((j) => { j.ltpOverrides[symbol] = Number(price); });
+  withJournal((j) => {
+    j.ltpOverrides[symbol] = Number(price);
+  });
 }
 
 /** @param {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>} ltpMap */
 export function setLtpMap(ltpMap) {
-  withJournal((j) => { j.ltpMap = { ...(j.ltpMap || {}), ...ltpMap }; });
+  withJournal((j) => {
+    j.ltpMap = { ...(j.ltpMap || {}), ...ltpMap };
+  });
 }
 
 /** @param {'trade'|'positionManager'} gridKey @param {string[]} columns */
 export function setVisibleColumns(gridKey, columns) {
-  setState((d) => { d.settings.visibleColumns[gridKey] = columns; });
+  setState((d) => {
+    d.settings.visibleColumns[gridKey] = columns;
+  });
 }
 
 /** @param {{ label: string, date: string, amount: number }} adj */
 export function addAdjustment(adj) {
-  withJournal((j) => { j.adjustments.unshift({ id: `adj-${Date.now()}`, ...adj, amount: Number(adj.amount) }); });
+  withJournal((j) => {
+    j.adjustments.unshift({
+      id: `adj-${Date.now()}`,
+      ...adj,
+      amount: Number(adj.amount),
+    });
+  });
 }
 
 /** @param {string} adjId */
 export function deleteAdjustment(adjId) {
-  withJournal((j) => { j.adjustments = j.adjustments.filter((a) => a.id !== adjId); });
+  withJournal((j) => {
+    j.adjustments = j.adjustments.filter((a) => a.id !== adjId);
+  });
 }
 
 /** @param {string} jsonStr */

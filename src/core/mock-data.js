@@ -27,19 +27,55 @@ export const MOCK_STOCK_META = {
   // DIVISLAB: { name: 'Divi\'s Laboratories', sector: 'Healthcare', industry: 'Pharmaceuticals', ltp: 5980.0, prevClose: 5910.0 },
 };
 
-function makeTrade(id, sno, symbol, type, tf, date, entry, sl, qty, charges, exitLegs = [], tags = [], notes = [], currentSl = null) {
-  const meta = MOCK_STOCK_META[symbol] || { name: symbol, sector: 'Equities', industry: 'General' };
+function makeTrade(
+  id,
+  sno,
+  symbol,
+  type,
+  tf,
+  date,
+  entry,
+  sl,
+  qty,
+  charges,
+  exitLegs = [],
+  tags = [],
+  notes = [],
+  currentSl = null,
+) {
+  const meta = MOCK_STOCK_META[symbol] || {
+    name: symbol,
+    sector: "Equities",
+    industry: "General",
+  };
   const legs = [
-    { id: `${id}-l1`, side: 'ENTRY', date, price: entry, qty, charges },
-    ...exitLegs.map((ex, i) => ({ id: `${id}-x${i + 1}`, side: ex.side || 'EXIT', ...ex })),
+    { id: `${id}-l1`, side: "ENTRY", date, price: entry, qty, charges },
+    ...exitLegs.map((ex, i) => ({
+      id: `${id}-x${i + 1}`,
+      side: ex.side || "EXIT",
+      ...ex,
+    })),
   ];
   return {
-    id, sno, symbol, name: meta.name, exchange: 'NSE', sector: meta.sector, industry: meta.industry,
-    type, timeframe: tf, initialSl: sl, currentSl: currentSl ?? sl,
-    tags, notes, archived: false, legs,
+    id,
+    sno,
+    symbol,
+    name: meta.name,
+    exchange: "NSE",
+    sector: meta.sector,
+    industry: meta.industry,
+    type,
+    timeframe: tf,
+    initialSl: sl,
+    currentSl: currentSl ?? sl,
+    tags,
+    notes,
+    archived: false,
+    legs,
   };
 }
 
+// prettier-ignore
 export const DEFAULT_TRADES = [
   // makeTrade('t-20', 20, 'INFY', 'Long', 'Daily', '2026-12-07', 1860, 1815, 603, 1697, [], ['Breakout'], [{ id: 'n-1', date: '2026-12-07', text: 'Clean VCP breakout above 20 EMA with volume expansion.' }], 1835),
   // makeTrade('t-19', 19, 'EICHERMOT', 'Short', 'Weekly', '2026-12-03', 4940, 5040, 282, 920, [{ date: '2026-12-06', price: 4923.6, qty: 282, charges: 810 }], ['Pullback'], []),
@@ -71,16 +107,21 @@ export const DEFAULT_TRADES = [
  * @param {number} [peekBars=0]
  * @returns {Array<{ date: string, open: number, high: number, low: number, close: number, volume: number }>}
  */
-export function generateMockOHLCV(ticker, anchorDate, timeframe = 'DAILY', peekBars = 0) {
+export function generateMockOHLCV(
+  ticker,
+  anchorDate,
+  timeframe = "DAILY",
+  peekBars = 0,
+) {
   const basePrice = MOCK_STOCK_META[ticker]?.ltp || 1000;
   let seed = [...ticker].reduce((a, c) => a + c.charCodeAt(0), 0);
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
-  const stepDays = timeframe === 'WEEKLY' ? 7 : 1;
+  const stepDays = timeframe === "WEEKLY" ? 7 : 1;
   const totalBars = 42 + Math.max(0, peekBars);
-  const start = new Date(anchorDate || '2026-11-25');
+  const start = new Date(anchorDate || "2026-11-25");
   start.setDate(start.getDate() - 32 * stepDays);
 
   let price = basePrice * 0.94;
@@ -88,15 +129,25 @@ export function generateMockOHLCV(ticker, anchorDate, timeframe = 'DAILY', peekB
   for (let i = 0; i < totalBars; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i * stepDays);
-    if (timeframe === 'DAILY' && (d.getDay() === 0 || d.getDay() === 6)) d.setDate(d.getDate() + 2);
+    if (timeframe === "DAILY" && (d.getDay() === 0 || d.getDay() === 6))
+      d.setDate(d.getDate() + 2);
     const drift = (rand() - 0.46) * 0.028 * price;
     const open = Number(price.toFixed(2));
     const close = Number(Math.max(1, open + drift).toFixed(2));
     const spread = Math.max(open, close) * (0.008 + rand() * 0.014);
     const high = Number((Math.max(open, close) + spread * 0.6).toFixed(2));
-    const low = Number(Math.max(1, Math.min(open, close) - spread * 0.6).toFixed(2));
+    const low = Number(
+      Math.max(1, Math.min(open, close) - spread * 0.6).toFixed(2),
+    );
     const volume = Math.round(180000 + rand() * 920000);
-    entries.push({ date: d.toISOString().slice(0, 10), open, high, low, close, volume });
+    entries.push({
+      date: d.toISOString().slice(0, 10),
+      open,
+      high,
+      low,
+      close,
+      volume,
+    });
     price = close;
   }
   return entries;

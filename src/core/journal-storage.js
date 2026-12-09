@@ -1,6 +1,6 @@
-import { DEFAULT_TRADES } from './mock-data.js';
+import { DEFAULT_TRADES } from "./mock-data.js";
 
-export const STORAGE_KEY = 'champion_journal_db_v1';
+export const STORAGE_KEY = "champion_journal_db_v1";
 
 /**
  * @typedef {Object} TradeLeg
@@ -82,15 +82,49 @@ export const STORAGE_KEY = 'champion_journal_db_v1';
  */
 
 export const DEFAULT_TRADE_COLUMNS = [
-  'exchange', 'type', 'timeframe', 'date', 'quantity', 'entry', 'sl', 'slPct',
-  'positionSize', 'rpt', 'exitPct', 'exitPrice', 'latestExitDate',
-  'tradeGainPct', 'days', 'rr', 'tags', 'charges',
+  "exchange",
+  "type",
+  "timeframe",
+  "date",
+  "quantity",
+  "entry",
+  "sl",
+  "slPct",
+  "positionSize",
+  "rpt",
+  "exitPct",
+  "exitPrice",
+  "latestExitDate",
+  "tradeGainPct",
+  "days",
+  "rr",
+  "tags",
+  "charges",
 ];
 
 export const DEFAULT_PM_COLUMNS = [
-  'exchange', 'type', 'timeframe', 'date', 'days', 'tradingDays', 'openQty', 'openPct',
-  'entry', 'sl', 'slPct', 'currentSl', 'exposure', 'openRisk', 'openRiskR',
-  'tags', 'recentNote', 'netProfit', 'cmp', 'changePct', 'unrealisedProfit', 'unrealisedR',
+  "exchange",
+  "type",
+  "timeframe",
+  "date",
+  "days",
+  "tradingDays",
+  "openQty",
+  "openPct",
+  "entry",
+  "sl",
+  "slPct",
+  "currentSl",
+  "exposure",
+  "openRisk",
+  "openRiskR",
+  "tags",
+  "recentNote",
+  "netProfit",
+  "cmp",
+  "changePct",
+  "unrealisedProfit",
+  "unrealisedR",
 ];
 
 /**
@@ -100,9 +134,9 @@ export const DEFAULT_PM_COLUMNS = [
 export function createDefaultJournalDB() {
   return {
     version: 1,
-    activeJournalId: 'journal-sachin',
+    activeJournalId: "journal-sachin",
     settings: {
-      theme: 'light',
+      theme: "light",
       visibleColumns: {
         trade: [...DEFAULT_TRADE_COLUMNS],
         positionManager: [...DEFAULT_PM_COLUMNS],
@@ -111,18 +145,37 @@ export function createDefaultJournalDB() {
     },
     journals: [
       {
-        id: 'journal-sachin',
-        name: 'Sachin',
+        id: "journal-sachin",
+        name: "Sachin",
         accountCapital: 2500000,
         trades: structuredClone(DEFAULT_TRADES),
-        tags: ['Breakout', 'Pullback', 'Leader', 'Momentum', 'PSU', 'Breakdown', 'Gap Up', 'Earnings'],
+        tags: [
+          "Breakout",
+          "Pullback",
+          "Leader",
+          "Momentum",
+          "PSU",
+          "Breakdown",
+          "Gap Up",
+          "Earnings",
+        ],
         savedFilters: [
-          { id: 'f-may', name: 'Q4 Breakouts', criteria: { tag: 'Breakout' } },
-          { id: 'f-bhel', name: 'PSU Focus', criteria: { tag: 'PSU' } },
+          { id: "f-may", name: "Q4 Breakouts", criteria: { tag: "Breakout" } },
+          { id: "f-bhel", name: "PSU Focus", criteria: { tag: "PSU" } },
         ],
         adjustments: [
-          { id: 'adj-1', date: '2026-11-15', label: 'DP & AMC Charges', amount: -450 },
-          { id: 'adj-2', date: '2026-10-12', label: 'Dividend Credit', amount: 1850 },
+          {
+            id: "adj-1",
+            date: "2026-11-15",
+            label: "DP & AMC Charges",
+            amount: -450,
+          },
+          {
+            id: "adj-2",
+            date: "2026-10-12",
+            label: "Dividend Credit",
+            amount: 1850,
+          },
         ],
         ltpOverrides: {},
         ltpMap: {},
@@ -144,7 +197,11 @@ export function loadJournalDB() {
       return fresh;
     }
     const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.journals) || parsed.journals.length === 0) {
+    if (
+      !parsed ||
+      !Array.isArray(parsed.journals) ||
+      parsed.journals.length === 0
+    ) {
       return createDefaultJournalDB();
     }
     return parsed;
@@ -176,8 +233,14 @@ export function exportJournalJSON() {
  */
 export function importJournalJSON(jsonString) {
   const parsed = JSON.parse(jsonString);
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.journals)) {
-    throw new Error('Invalid Champion Journal JSON schema: missing journals array.');
+  if (
+    !parsed ||
+    typeof parsed !== "object" ||
+    !Array.isArray(parsed.journals)
+  ) {
+    throw new Error(
+      "Invalid Champion Journal JSON schema: missing journals array.",
+    );
   }
   saveJournalDB(parsed);
   return parsed;

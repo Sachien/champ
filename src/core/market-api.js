@@ -1,4 +1,4 @@
-import { MOCK_STOCK_META, generateMockOHLCV } from './mock-data.js';
+import { MOCK_STOCK_META, generateMockOHLCV } from "./mock-data.js";
 
 /**
  * @typedef {Object} LtpQuote
@@ -46,33 +46,50 @@ export function parseLtpResponse(jsonString) {
   try {
     data = JSON.parse(jsonString);
   } catch {
-    throw new Error('Paste a valid JSON LTP response');
+    throw new Error("Paste a valid JSON LTP response");
   }
   if (!Array.isArray(data?.ltps) || data.ltps.length === 0) {
-    throw new Error('LTP response must contain a non-empty ltps array');
+    throw new Error("LTP response must contain a non-empty ltps array");
   }
 
-  return Object.fromEntries(data.ltps.map((item, index) => {
-    const symbol = typeof item?.ticker?.symbol === 'string' ? item.ticker.symbol.trim() : '';
-    const exchange = typeof item?.ticker?.exchange === 'string' ? item.ticker.exchange.trim() : '';
-    const ltp = Number(item?.close);
-    const date = item?.date;
-    if (!symbol || !exchange || !Number.isFinite(ltp) || ltp <= 0 || typeof date !== 'string' || !date) {
-      throw new Error(`LTP response contains an invalid quote at index ${index}`);
-    }
-    return [`${exchange}:${symbol}`, { symbol, exchange, ltp, date }];
-  }));
+  return Object.fromEntries(
+    data.ltps.map((item, index) => {
+      const symbol =
+        typeof item?.ticker?.symbol === "string"
+          ? item.ticker.symbol.trim()
+          : "";
+      const exchange =
+        typeof item?.ticker?.exchange === "string"
+          ? item.ticker.exchange.trim()
+          : "";
+      const ltp = Number(item?.close);
+      const date = item?.date;
+      if (
+        !symbol ||
+        !exchange ||
+        !Number.isFinite(ltp) ||
+        ltp <= 0 ||
+        typeof date !== "string" ||
+        !date
+      ) {
+        throw new Error(
+          `LTP response contains an invalid quote at index ${index}`,
+        );
+      }
+      return [`${exchange}:${symbol}`, { symbol, exchange, ltp, date }];
+    }),
+  );
 }
 
 /** Optional base URL if user connects a read-only external market proxy; empty = offline mock mode. */
-let marketApiBaseUrl = '';
+let marketApiBaseUrl = "";
 
 /**
  * Configures an optional read-only external market API base URL.
  * @param {string} baseUrl
  */
 export function setMarketApiBaseUrl(baseUrl) {
-  marketApiBaseUrl = String(baseUrl || '').replace(/\/$/, '');
+  marketApiBaseUrl = String(baseUrl || "").replace(/\/$/, "");
 }
 
 /** Clears cached LTP and OHLCV entries. */
@@ -88,13 +105,13 @@ export function clearMarketCache() {
  * @param {string} [exchange='NSE']
  * @returns {Promise<LtpResponse>}
  */
-export async function fetchLTPs(symbols, exchange = 'NSE') {
+export async function fetchLTPs(symbols, exchange = "NSE") {
   const unique = [...new Set((symbols || []).filter(Boolean))];
   const now = new Date().toISOString();
 
   if (marketApiBaseUrl && unique.length > 0) {
     try {
-      const url = `${marketApiBaseUrl}/market/ltps?exchange=${encodeURIComponent(exchange)}&symbols=${encodeURIComponent(unique.join(','))}`;
+      const url = `${marketApiBaseUrl}/market/ltps?exchange=${encodeURIComponent(exchange)}&symbols=${encodeURIComponent(unique.join(","))}`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
@@ -114,8 +131,17 @@ export async function fetchLTPs(symbols, exchange = 'NSE') {
     const meta = MOCK_STOCK_META[symbol];
     const ltp = meta ? meta.ltp : 1000;
     const prevClose = meta ? meta.prevClose : 995;
-    const changePct = prevClose ? Number((((ltp - prevClose) / prevClose) * 100).toFixed(2)) : 0;
-    const quote = { symbol, exchange, ltp, prevClose, changePct, updatedAt: now };
+    const changePct = prevClose
+      ? Number((((ltp - prevClose) / prevClose) * 100).toFixed(2))
+      : 0;
+    const quote = {
+      symbol,
+      exchange,
+      ltp,
+      prevClose,
+      changePct,
+      updatedAt: now,
+    };
     ltpCache.set(key, quote);
     return quote;
   });
@@ -131,12 +157,12 @@ export async function fetchLTPs(symbols, exchange = 'NSE') {
  */
 export async function fetchChartOHLCV({
   ticker,
-  exchange = 'NSE',
+  exchange = "NSE",
   date,
-  timeframe = 'DAILY',
+  timeframe = "DAILY",
   peekBars = 0,
 }) {
-  const tf = String(timeframe).toUpperCase() === 'WEEKLY' ? 'WEEKLY' : 'DAILY';
+  const tf = String(timeframe).toUpperCase() === "WEEKLY" ? "WEEKLY" : "DAILY";
   const cacheKey = `${exchange}:${ticker}:${date}:${tf}:${peekBars}`;
   if (chartCache.has(cacheKey)) return chartCache.get(cacheKey);
 
@@ -144,11 +170,13 @@ export async function fetchChartOHLCV({
     try {
       const qs = new URLSearchParams({
         exchange,
-        date: date || '',
+        date: date || "",
         timeframe: tf,
         peekBars: String(peekBars),
       });
-      const res = await fetch(`${marketApiBaseUrl}/market/chart/${encodeURIComponent(ticker)}?${qs}`);
+      const res = await fetch(
+        `${marketApiBaseUrl}/market/chart/${encodeURIComponent(ticker)}?${qs}`,
+      );
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.entries)) {

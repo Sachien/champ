@@ -12,8 +12,15 @@
  * - delete-leg: { detail: { tradeId, legId } }
  * - add-note: { detail: { tradeId, text } }
  */
-import './app-chart-widget.js';
-import { esc, formatDateDisplay, formatINR, formatPrice, formatR, todayISO } from '../core/formatters.js';
+import "./app-chart-widget.js";
+import {
+  esc,
+  formatDateDisplay,
+  formatINR,
+  formatPrice,
+  formatR,
+  todayISO,
+} from "../core/formatters.js";
 
 class AppTradeDetailModal extends HTMLElement {
   open(trade, nav = { hasPrev: false, hasNext: false }) {
@@ -24,7 +31,7 @@ class AppTradeDetailModal extends HTMLElement {
 
   close() {
     this._trade = null;
-    this.innerHTML = '';
+    this.innerHTML = "";
   }
 
   get currentTradeId() {
@@ -34,37 +41,53 @@ class AppTradeDetailModal extends HTMLElement {
   render() {
     const t = this._trade;
     if (!t) return;
-    const pnlCls = t.netProfit > 0 ? 'cj-pnl-pos' : t.netProfit < 0 ? 'cj-pnl-neg' : 'text-gray-12';
+    const pnlCls =
+      t.netProfit > 0
+        ? "cj-pnl-pos"
+        : t.netProfit < 0
+          ? "cj-pnl-neg"
+          : "text-gray-12";
 
-    const legsHtml = (t.legs || []).map((l) => {
-      const sideBadge = l.side === 'ENTRY'
-        ? '<span class="px-1.5 py-0.5 rounded bg-blue-3 text-blue-9 text-[11px] font-semibold">ENTRY</span>'
-        : '<span class="px-1.5 py-0.5 rounded bg-orange-3 text-orange-9 text-[11px] font-semibold">EXIT</span>';
-      const dir = t.type === 'Short' ? -1 : 1;
-      const legPnl = l.side === 'EXIT' ? (dir * (l.price - t.entry) * l.qty - l.charges) : -l.charges;
-      const legR = l.side === 'EXIT' && t.rpt ? legPnl / t.rpt : null;
-      return `
+    const legsHtml = (t.legs || [])
+      .map((l) => {
+        const sideBadge =
+          l.side === "ENTRY"
+            ? '<span class="px-1.5 py-0.5 rounded bg-blue-3 text-blue-9 text-[11px] font-semibold">ENTRY</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-orange-3 text-orange-9 text-[11px] font-semibold">EXIT</span>';
+        const dir = t.type === "Short" ? -1 : 1;
+        const legPnl =
+          l.side === "EXIT"
+            ? dir * (l.price - t.entry) * l.qty - l.charges
+            : -l.charges;
+        const legR = l.side === "EXIT" && t.rpt ? legPnl / t.rpt : null;
+        return `
         <tr class="border-b border-gray-6 text-xs">
           <td class="py-1.5 px-2">${sideBadge}</td>
           <td class="py-1.5 px-2 font-mono-num">${formatDateDisplay(l.date)}</td>
           <td class="py-1.5 px-2 text-right font-mono-num">${formatPrice(l.price)}</td>
           <td class="py-1.5 px-2 text-right font-mono-num">${formatINR(l.qty)}</td>
           <td class="py-1.5 px-2 text-right font-mono-num">${formatINR(l.charges)}</td>
-          <td class="py-1.5 px-2 text-right font-mono-num ${legPnl >= 0 ? 'cj-pnl-pos' : 'cj-pnl-neg'}">${formatINR(legPnl)}</td>
-          <td class="py-1.5 px-2 text-right font-mono-num">${legR !== null ? formatR(legR) : '—'}</td>
+          <td class="py-1.5 px-2 text-right font-mono-num ${legPnl >= 0 ? "cj-pnl-pos" : "cj-pnl-neg"}">${formatINR(legPnl)}</td>
+          <td class="py-1.5 px-2 text-right font-mono-num">${legR !== null ? formatR(legR) : "—"}</td>
           <td class="py-1.5 px-2 text-right">
-            ${t.legs.length > 1 ? `<button data-del-leg="${l.id}" class="text-red-text hover:underline">Delete</button>` : '—'}
+            ${t.legs.length > 1 ? `<button data-del-leg="${l.id}" class="text-red-text hover:underline">Delete</button>` : "—"}
           </td>
         </tr>
       `;
-    }).join('');
+      })
+      .join("");
 
-    const notesHtml = (t.notes || []).map((n) => `
+    const notesHtml =
+      (t.notes || [])
+        .map(
+          (n) => `
       <div class="p-2.5 rounded border border-gray-6 bg-gray-1 text-xs">
         <div class="text-[11px] text-gray-11 font-mono-num mb-1">${formatDateDisplay(n.date)}</div>
         <div class="text-gray-12">${esc(n.text)}</div>
       </div>
-    `).join('') || '<div class="text-xs text-gray-11">No notes yet.</div>';
+    `,
+        )
+        .join("") || '<div class="text-xs text-gray-11">No notes yet.</div>';
 
     this.innerHTML = `
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3" data-backdrop>
@@ -79,9 +102,9 @@ class AppTradeDetailModal extends HTMLElement {
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button data-act="edit" class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs font-medium">Edit</button>
-              <button data-act="archive" class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs font-medium">${t.archived ? 'Unarchive' : 'Archive'}</button>
-              <button data-nav="prev" ${!this._nav.hasPrev ? 'disabled' : ''} class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs disabled:opacity-40">Previous</button>
-              <button data-nav="next" ${!this._nav.hasNext ? 'disabled' : ''} class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs disabled:opacity-40">Next</button>
+              <button data-act="archive" class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs font-medium">${t.archived ? "Unarchive" : "Archive"}</button>
+              <button data-nav="prev" ${!this._nav.hasPrev ? "disabled" : ""} class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs disabled:opacity-40">Previous</button>
+              <button data-nav="next" ${!this._nav.hasNext ? "disabled" : ""} class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs disabled:opacity-40">Next</button>
               <button data-close class="w-8 h-8 rounded hover:bg-gray-a4 text-gray-11">✕</button>
             </div>
           </div>
@@ -97,7 +120,7 @@ class AppTradeDetailModal extends HTMLElement {
           <div data-chart-slot></div>
 
           <div class="rounded border border-gray-6 bg-gray-1 p-3 space-y-3">
-            <div class="flex items-center justify-between"><h3 class="text-sm font-semibold">Orders / Legs</h3><span class="text-xs font-mono-num ${pnlCls}">Net Profit: ${formatINR(t.netProfit)} (${t.rr !== null ? formatR(t.rr) : 'Open'})</span></div>
+            <div class="flex items-center justify-between"><h3 class="text-sm font-semibold">Orders / Legs</h3><span class="text-xs font-mono-num ${pnlCls}">Net Profit: ${formatINR(t.netProfit)} (${t.rr !== null ? formatR(t.rr) : "Open"})</span></div>
             <div class="overflow-x-auto">
               <table class="w-full border-collapse">
                 <thead><tr class="bg-gray-3 text-[11px] text-gray-11 text-left"><th class="p-2">Type</th><th class="p-2">Date</th><th class="p-2 text-right">Price</th><th class="p-2 text-right">Qty</th><th class="p-2 text-right">Charges</th><th class="p-2 text-right">Profit</th><th class="p-2 text-right">R</th><th class="p-2 text-right">Action</th></tr></thead>
@@ -126,30 +149,88 @@ class AppTradeDetailModal extends HTMLElement {
       </div>
     `;
 
-    const chartEl = document.createElement('app-chart-widget');
+    const chartEl = document.createElement("app-chart-widget");
     chartEl.config = { trade: t, peekBars: 5, compact: false };
-    this.querySelector('[data-chart-slot]').appendChild(chartEl);
+    this.querySelector("[data-chart-slot]").appendChild(chartEl);
 
-    this.querySelector('[data-close]').addEventListener('click', () => this.close());
-    this.querySelector('[data-backdrop]').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.close(); });
-    this.querySelector('[data-act="edit"]').addEventListener('click', () => this.dispatchEvent(new CustomEvent('edit-trade', { bubbles: true, composed: true, detail: { trade: t } })));
-    this.querySelector('[data-act="archive"]').addEventListener('click', () => this.dispatchEvent(new CustomEvent('archive-trade', { bubbles: true, composed: true, detail: { id: t.id, archived: !t.archived } })));
-    this.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => this.dispatchEvent(new CustomEvent('nav-trade', { bubbles: true, composed: true, detail: { dir: b.dataset.nav } }))));
-    this.querySelectorAll('[data-del-leg]').forEach((b) => b.addEventListener('click', () => this.dispatchEvent(new CustomEvent('delete-leg', { bubbles: true, composed: true, detail: { tradeId: t.id, legId: b.dataset.delLeg } }))));
-    this.querySelector('[data-leg-form]').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const f = e.currentTarget;
-      this.dispatchEvent(new CustomEvent('add-leg', {
-        bubbles: true, composed: true,
-        detail: { tradeId: t.id, leg: { side: f.side.value, date: f.date.value, price: Number(f.price.value), qty: Number(f.qty.value), charges: Number(f.charges.value || 0) } },
-      }));
+    this.querySelector("[data-close]").addEventListener("click", () =>
+      this.close(),
+    );
+    this.querySelector("[data-backdrop]").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) this.close();
     });
-    this.querySelector('[data-note-form]').addEventListener('submit', (e) => {
+    this.querySelector('[data-act="edit"]').addEventListener("click", () =>
+      this.dispatchEvent(
+        new CustomEvent("edit-trade", {
+          bubbles: true,
+          composed: true,
+          detail: { trade: t },
+        }),
+      ),
+    );
+    this.querySelector('[data-act="archive"]').addEventListener("click", () =>
+      this.dispatchEvent(
+        new CustomEvent("archive-trade", {
+          bubbles: true,
+          composed: true,
+          detail: { id: t.id, archived: !t.archived },
+        }),
+      ),
+    );
+    this.querySelectorAll("[data-nav]").forEach((b) =>
+      b.addEventListener("click", () =>
+        this.dispatchEvent(
+          new CustomEvent("nav-trade", {
+            bubbles: true,
+            composed: true,
+            detail: { dir: b.dataset.nav },
+          }),
+        ),
+      ),
+    );
+    this.querySelectorAll("[data-del-leg]").forEach((b) =>
+      b.addEventListener("click", () =>
+        this.dispatchEvent(
+          new CustomEvent("delete-leg", {
+            bubbles: true,
+            composed: true,
+            detail: { tradeId: t.id, legId: b.dataset.delLeg },
+          }),
+        ),
+      ),
+    );
+    this.querySelector("[data-leg-form]").addEventListener("submit", (e) => {
       e.preventDefault();
       const f = e.currentTarget;
-      this.dispatchEvent(new CustomEvent('add-note', { bubbles: true, composed: true, detail: { tradeId: t.id, text: f.text.value } }));
+      this.dispatchEvent(
+        new CustomEvent("add-leg", {
+          bubbles: true,
+          composed: true,
+          detail: {
+            tradeId: t.id,
+            leg: {
+              side: f.side.value,
+              date: f.date.value,
+              price: Number(f.price.value),
+              qty: Number(f.qty.value),
+              charges: Number(f.charges.value || 0),
+            },
+          },
+        }),
+      );
+    });
+    this.querySelector("[data-note-form]").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      this.dispatchEvent(
+        new CustomEvent("add-note", {
+          bubbles: true,
+          composed: true,
+          detail: { tradeId: t.id, text: f.text.value },
+        }),
+      );
     });
   }
 }
 
-customElements.define('app-trade-detail-modal', AppTradeDetailModal);
+customElements.define("app-trade-detail-modal", AppTradeDetailModal);

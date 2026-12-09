@@ -8,51 +8,58 @@
  * Custom Events:
  * - save-trade: { detail: { mode: 'create'|'edit', tradeId?: string, payload } }
  */
-import { MOCK_STOCK_META } from '../core/mock-data.js';
-import { esc, formatINR, formatPct, todayISO } from '../core/formatters.js';
+import { MOCK_STOCK_META } from "../core/mock-data.js";
+import { esc, formatINR, formatPct, todayISO } from "../core/formatters.js";
 
 class AppTradeModal extends HTMLElement {
   openCreate() {
-    this._mode = 'create';
+    this._mode = "create";
     this._tradeId = null;
     this._initial = {
-      date: todayISO(), type: 'Long', timeframe: 'Daily', symbol: '',
-      price: '', sl: '', qty: '', charges: '', tags: '',
+      date: todayISO(),
+      type: "Long",
+      timeframe: "Daily",
+      symbol: "",
+      price: "",
+      sl: "",
+      qty: "",
+      charges: "",
+      tags: "",
     };
     this.render();
   }
 
   openEdit(trade) {
-    this._mode = 'edit';
+    this._mode = "edit";
     this._tradeId = trade.id;
     const firstLeg = trade.legs?.[0] || {};
     this._initial = {
       date: firstLeg.date || trade.date || todayISO(),
-      type: trade.type || 'Long',
-      timeframe: trade.timeframe || 'Daily',
-      symbol: trade.symbol || '',
-      price: firstLeg.price || trade.entry || '',
-      sl: trade.initialSl || trade.sl || '',
-      qty: firstLeg.qty || trade.quantity || '',
+      type: trade.type || "Long",
+      timeframe: trade.timeframe || "Daily",
+      symbol: trade.symbol || "",
+      price: firstLeg.price || trade.entry || "",
+      sl: trade.initialSl || trade.sl || "",
+      qty: firstLeg.qty || trade.quantity || "",
       charges: firstLeg.charges ?? 0,
-      tags: (trade.tags || []).join(', '),
+      tags: (trade.tags || []).join(", "),
     };
     this.render();
   }
 
   close() {
-    this.innerHTML = '';
+    this.innerHTML = "";
   }
 
   render() {
     const v = this._initial;
-    const isEdit = this._mode === 'edit';
+    const isEdit = this._mode === "edit";
 
     this.innerHTML = `
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" data-backdrop>
         <div class="w-full max-w-4xl rounded-lg border border-gray-6 bg-gray-2 p-6 shadow-lg text-gray-12 max-h-[92dvh] overflow-y-auto">
           <div class="flex items-center justify-between border-b border-gray-6 pb-3 mb-4">
-            <h2 class="text-lg font-semibold">${isEdit ? `Edit Trade (${esc(v.symbol)})` : 'New Trade'}</h2>
+            <h2 class="text-lg font-semibold">${isEdit ? `Edit Trade (${esc(v.symbol)})` : "New Trade"}</h2>
             <button data-close class="w-8 h-8 rounded-md hover:bg-gray-a4 text-gray-11">✕</button>
           </div>
           <form data-form class="space-y-4">
@@ -62,14 +69,14 @@ class AppTradeModal extends HTMLElement {
               </label>
               <label class="text-xs font-medium text-gray-11">Type*
                 <select name="type" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12">
-                  <option value="Long" ${v.type === 'Long' ? 'selected' : ''}>Long</option>
-                  <option value="Short" ${v.type === 'Short' ? 'selected' : ''}>Short</option>
+                  <option value="Long" ${v.type === "Long" ? "selected" : ""}>Long</option>
+                  <option value="Short" ${v.type === "Short" ? "selected" : ""}>Short</option>
                 </select>
               </label>
               <label class="text-xs font-medium text-gray-11">Timeframe*
                 <select name="timeframe" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12">
-                  <option value="Daily" ${v.timeframe === 'Daily' ? 'selected' : ''}>Daily</option>
-                  <option value="Weekly" ${v.timeframe === 'Weekly' ? 'selected' : ''}>Weekly</option>
+                  <option value="Daily" ${v.timeframe === "Daily" ? "selected" : ""}>Daily</option>
+                  <option value="Weekly" ${v.timeframe === "Weekly" ? "selected" : ""}>Weekly</option>
                 </select>
               </label>
               <label class="text-xs font-medium text-gray-11">Symbol*
@@ -114,50 +121,70 @@ class AppTradeModal extends HTMLElement {
 
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" data-close class="h-9 px-4 rounded-md border border-gray-7 hover:bg-gray-a4 text-sm font-medium">Cancel</button>
-              <button type="submit" class="h-9 px-5 rounded-md bg-accent-9 hover:opacity-90 text-sm font-medium text-white">${isEdit ? 'Save Changes' : 'Create'}</button>
+              <button type="submit" class="h-9 px-5 rounded-md bg-accent-9 hover:opacity-90 text-sm font-medium text-white">${isEdit ? "Save Changes" : "Create"}</button>
             </div>
           </form>
         </div>
       </div>
     `;
 
-    const form = this.querySelector('[data-form]');
+    const form = this.querySelector("[data-form]");
     const updateCalcs = () => {
       const price = Number(form.price.value || 0);
       const sl = Number(form.sl.value || 0);
       const qty = Number(form.qty.value || 0);
-      const slPct = price > 0 && sl > 0 ? (Math.abs(price - sl) / price) * 100 : 0;
-      const rpt = price > 0 && sl > 0 && qty > 0 ? Math.abs(price - sl) * qty : 0;
+      const slPct =
+        price > 0 && sl > 0 ? (Math.abs(price - sl) / price) * 100 : 0;
+      const rpt =
+        price > 0 && sl > 0 && qty > 0 ? Math.abs(price - sl) * qty : 0;
       const size = price * qty;
-      this.querySelector('[data-calc="slPct"]').textContent = slPct ? formatPct(slPct, 2) : '—';
-      this.querySelector('[data-calc="risk"]').textContent = rpt ? `-${formatINR(rpt)}` : '—';
-      this.querySelector('[data-calc="rpt"]').textContent = rpt ? formatINR(rpt) : '—';
-      this.querySelector('[data-calc="size"]').textContent = size ? formatINR(size) : '—';
+      this.querySelector('[data-calc="slPct"]').textContent = slPct
+        ? formatPct(slPct, 2)
+        : "—";
+      this.querySelector('[data-calc="risk"]').textContent = rpt
+        ? `-${formatINR(rpt)}`
+        : "—";
+      this.querySelector('[data-calc="rpt"]').textContent = rpt
+        ? formatINR(rpt)
+        : "—";
+      this.querySelector('[data-calc="size"]').textContent = size
+        ? formatINR(size)
+        : "—";
     };
 
-    form.addEventListener('input', updateCalcs);
+    form.addEventListener("input", updateCalcs);
     updateCalcs();
 
-    this.querySelector('[data-auto-charges]').addEventListener('click', () => {
-      const turnover = Number(form.price.value || 0) * Number(form.qty.value || 0);
-      const rate = form.seg.value === 'fut' ? 0.0003 : 0.0012;
+    this.querySelector("[data-auto-charges]").addEventListener("click", () => {
+      const turnover =
+        Number(form.price.value || 0) * Number(form.qty.value || 0);
+      const rate = form.seg.value === "fut" ? 0.0003 : 0.0012;
       form.charges.value = Math.round(turnover * rate + 40);
     });
 
-    this.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => this.close()));
-    this.querySelector('[data-backdrop]').addEventListener('click', (e) => {
+    this.querySelectorAll("[data-close]").forEach((b) =>
+      b.addEventListener("click", () => this.close()),
+    );
+    this.querySelector("[data-backdrop]").addEventListener("click", (e) => {
       if (e.target === e.currentTarget) this.close();
     });
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
       const symbol = form.symbol.value.trim().toUpperCase();
-      const meta = MOCK_STOCK_META[symbol] || { name: symbol, sector: 'Equities', industry: 'General' };
-      const tags = form.tags.value.split(',').map((s) => s.trim()).filter(Boolean);
+      const meta = MOCK_STOCK_META[symbol] || {
+        name: symbol,
+        sector: "Equities",
+        industry: "General",
+      };
+      const tags = form.tags.value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
       const payload = {
         symbol,
         name: meta.name,
-        exchange: 'NSE',
+        exchange: "NSE",
         sector: meta.sector,
         industry: meta.industry,
         type: form.type.value,
@@ -170,10 +197,16 @@ class AppTradeModal extends HTMLElement {
         qty: Number(form.qty.value),
         charges: Number(form.charges.value || 0),
       };
-      this.dispatchEvent(new CustomEvent('save-trade', { bubbles: true, composed: true, detail: { mode: this._mode, tradeId: this._tradeId, payload } }));
+      this.dispatchEvent(
+        new CustomEvent("save-trade", {
+          bubbles: true,
+          composed: true,
+          detail: { mode: this._mode, tradeId: this._tradeId, payload },
+        }),
+      );
       this.close();
     });
   }
 }
 
-customElements.define('app-trade-modal', AppTradeModal);
+customElements.define("app-trade-modal", AppTradeModal);

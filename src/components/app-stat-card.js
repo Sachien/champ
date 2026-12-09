@@ -4,12 +4,12 @@
  * Properties:
  * - kpis: { exposure, openRisk, openRiskR, unrealisedProfit, unrealisedR, last10, thisYear, allTime }
  */
-import { formatINR, formatR } from '../core/formatters.js';
+import { formatINR, formatR } from "../core/formatters.js";
 
 function pnlCls(v) {
-  if (v > 0) return 'cj-pnl-pos';
-  if (v < 0) return 'cj-pnl-neg';
-  return 'text-gray-12';
+  if (v > 0) return "cj-pnl-pos";
+  if (v < 0) return "cj-pnl-neg";
+  return "text-gray-12";
 }
 
 class AppStatCard extends HTMLElement {
@@ -24,9 +24,14 @@ class AppStatCard extends HTMLElement {
 
   render() {
     const k = this._kpis || {
-      exposure: 0, openRisk: 0, openRiskR: 0,
-      unrealisedProfit: 0, unrealisedR: 0,
-      last10: 0, thisYear: 0, allTime: 0,
+      exposure: 0,
+      openRisk: 0,
+      openRiskR: 0,
+      unrealisedProfit: 0,
+      unrealisedR: 0,
+      last10: 0,
+      thisYear: 0,
+      allTime: 0,
     };
 
     this.innerHTML = `
@@ -69,4 +74,4 @@ class AppStatCard extends HTMLElement {
   }
 }
 
-customElements.define('app-stat-card', AppStatCard);
+customElements.define("app-stat-card", AppStatCard);

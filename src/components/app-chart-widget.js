@@ -9,8 +9,13 @@
  * Custom Events:
  * - open-trade: { detail: { id } }
  */
-import { fetchChartOHLCV } from '../core/market-api.js';
-import { esc, formatDateDisplay, formatPct, formatR } from '../core/formatters.js';
+import { fetchChartOHLCV } from "../core/market-api.js";
+import {
+  esc,
+  formatDateDisplay,
+  formatPct,
+  formatR,
+} from "../core/formatters.js";
 
 class AppChartWidget extends HTMLElement {
   set config({ trade, peekBars = 0, compact = true }) {
@@ -26,9 +31,9 @@ class AppChartWidget extends HTMLElement {
     this.innerHTML = `<div class="p-3 text-xs text-gray-11">Loading ${esc(t.symbol)} chart…</div>`;
     const data = await fetchChartOHLCV({
       ticker: t.symbol,
-      exchange: t.exchange || 'NSE',
+      exchange: t.exchange || "NSE",
       date: t.date,
-      timeframe: t.timeframe === 'Weekly' ? 'WEEKLY' : 'DAILY',
+      timeframe: t.timeframe === "Weekly" ? "WEEKLY" : "DAILY",
       peekBars: this._peekBars,
     });
     this.renderSvg(t, data.entries || []);
@@ -49,25 +54,35 @@ class AppChartWidget extends HTMLElement {
     const step = (W - padX * 2) / Math.max(1, entries.length);
     const maxVol = Math.max(1, ...entries.map((e) => e.volume || 1));
 
-    const bars = entries.map((e, i) => {
-      const x = padX + i * step + step * 0.5;
-      const up = e.close >= e.open;
-      const color = up ? 'var(--green-9)' : 'var(--red-9)';
-      const top = yOf(Math.max(e.open, e.close));
-      const bot = yOf(Math.min(e.open, e.close));
-      const bodyH = Math.max(1.5, bot - top);
-      const volH = ((e.volume || 0) / maxVol) * 20;
-      return `
+    const bars = entries
+      .map((e, i) => {
+        const x = padX + i * step + step * 0.5;
+        const up = e.close >= e.open;
+        const color = up ? "var(--green-9)" : "var(--red-9)";
+        const top = yOf(Math.max(e.open, e.close));
+        const bot = yOf(Math.min(e.open, e.close));
+        const bodyH = Math.max(1.5, bot - top);
+        const volH = ((e.volume || 0) / maxVol) * 20;
+        return `
         <rect x="${(x - step * 0.28).toFixed(1)}" y="${(H - 4 - volH).toFixed(1)}" width="${Math.max(2, step * 0.56).toFixed(1)}" height="${volH.toFixed(1)}" fill="${color}" opacity="0.22" />
         <line x1="${x.toFixed(1)}" y1="${yOf(e.high).toFixed(1)}" x2="${x.toFixed(1)}" y2="${yOf(e.low).toFixed(1)}" stroke="${color}" stroke-width="1" />
         <rect x="${(x - step * 0.28).toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(2.5, step * 0.56).toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${color}" rx="0.5" />
       `;
-    }).join('');
+      })
+      .join("");
 
     const entryY = yOf(t.entry).toFixed(1);
     const slY = yOf(t.currentSl || t.sl).toFixed(1);
-    const pnlColor = t.netProfit > 0 ? 'cj-pnl-pos' : t.netProfit < 0 ? 'cj-pnl-neg' : 'text-gray-12';
-    const badge = t.outcome === 'breakeven' ? `<span class="px-1.5 py-0.5 rounded bg-blue-3 text-blue-9 text-[10px] font-semibold">BREAKEVEN</span>` : '';
+    const pnlColor =
+      t.netProfit > 0
+        ? "cj-pnl-pos"
+        : t.netProfit < 0
+          ? "cj-pnl-neg"
+          : "text-gray-12";
+    const badge =
+      t.outcome === "breakeven"
+        ? `<span class="px-1.5 py-0.5 rounded bg-blue-3 text-blue-9 text-[10px] font-semibold">BREAKEVEN</span>`
+        : "";
 
     this.innerHTML = `
       <div class="border border-gray-6 rounded-lg bg-gray-1 overflow-hidden flex flex-col">
@@ -79,7 +94,7 @@ class AppChartWidget extends HTMLElement {
           </div>
           <div class="text-right shrink-0">
             <div class="text-xs font-mono-num font-semibold ${pnlColor}">
-              ${t.tradeGainPct !== null ? formatPct(t.tradeGainPct) : 'Open'} ${t.rr !== null ? `(${formatR(t.rr)})` : ''}
+              ${t.tradeGainPct !== null ? formatPct(t.tradeGainPct) : "Open"} ${t.rr !== null ? `(${formatR(t.rr)})` : ""}
             </div>
             <div class="text-[11px] text-gray-11">${formatDateDisplay(t.date)} • ${t.days}d • ${t.exitPct.toFixed(0)}% Closed ${badge}</div>
           </div>
@@ -92,10 +107,16 @@ class AppChartWidget extends HTMLElement {
       </div>
     `;
 
-    this.querySelector('[data-open]')?.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('open-trade', { bubbles: true, composed: true, detail: { id: t.id } }));
+    this.querySelector("[data-open]")?.addEventListener("click", () => {
+      this.dispatchEvent(
+        new CustomEvent("open-trade", {
+          bubbles: true,
+          composed: true,
+          detail: { id: t.id },
+        }),
+      );
     });
   }
 }
 
-customElements.define('app-chart-widget', AppChartWidget);
+customElements.define("app-chart-widget", AppChartWidget);
