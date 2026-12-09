@@ -1,4 +1,4 @@
-import { MOCK_STOCK_META, generateMockOHLCV } from "./mock-data.js";
+import { generateMockOHLCV } from "./mock-data.js";
 
 /**
  * @typedef {Object} LtpQuote
@@ -128,9 +128,8 @@ export async function fetchLTPs(symbols, exchange = "NSE") {
   const ltps = unique.map((symbol) => {
     const key = `${exchange}:${symbol}`;
     if (ltpCache.has(key)) return ltpCache.get(key);
-    const meta = MOCK_STOCK_META[symbol];
-    const ltp = meta ? meta.ltp : 1000;
-    const prevClose = meta ? meta.prevClose : 995;
+    const ltp = 1000;
+    const prevClose = 995;
     const changePct = prevClose
       ? Number((((ltp - prevClose) / prevClose) * 100).toFixed(2))
       : 0;

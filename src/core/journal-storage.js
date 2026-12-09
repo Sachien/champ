@@ -1,4 +1,4 @@
-import { DEFAULT_TRADES } from "./mock-data.js";
+import { MOCK_TRADES, MOCK_LTP_MAP } from "./mock-data.js";
 
 export const STORAGE_KEY = "champion_journal_db_v1";
 
@@ -148,7 +148,7 @@ export function createDefaultJournalDB() {
         id: "journal-sachin",
         name: "Sachin",
         accountCapital: 2500000,
-        trades: structuredClone(DEFAULT_TRADES),
+        trades: structuredClone(MOCK_TRADES),
         tags: [
           "Breakout",
           "Pullback",
@@ -178,7 +178,7 @@ export function createDefaultJournalDB() {
           },
         ],
         ltpOverrides: {},
-        ltpMap: {},
+        ltpMap: structuredClone(MOCK_LTP_MAP),
       },
     ],
   };

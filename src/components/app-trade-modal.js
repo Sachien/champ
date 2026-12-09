@@ -8,7 +8,6 @@
  * Custom Events:
  * - save-trade: { detail: { mode: 'create'|'edit', tradeId?: string, payload } }
  */
-import { MOCK_STOCK_META } from "../core/mock-data.js";
 import { esc, formatINR, formatPct, todayISO } from "../core/formatters.js";
 import { calculateBrokerage } from "../utils/trades.js";
 
@@ -188,7 +187,7 @@ class AppTradeModal extends HTMLElement {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const symbol = form.symbol.value.trim().toUpperCase();
-      const meta = MOCK_STOCK_META[symbol] || {
+      const meta = {
         name: symbol,
         sector: "Equities",
         industry: "General",
