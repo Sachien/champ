@@ -42,7 +42,7 @@ export const PM_GRID_COLUMNS = [
   { key: "openRiskR", label: "Open Risk R", align: "right", mono: true },
   {
     key: "unrealisedR",
-    label: "Unrealised R Multiple",
+    label: "Unr R Multiple",
     align: "right",
     mono: true,
   },
@@ -51,7 +51,7 @@ export const PM_GRID_COLUMNS = [
   { key: "openRisk", label: "Open Risk", align: "right", mono: true },
   {
     key: "unrealisedProfit",
-    label: "Unrealised Profit",
+    label: "Unr Profit",
     align: "right",
     mono: true,
   },
