@@ -1,5 +1,3 @@
-import { generateMockOHLCV } from "./mock-data.js";
-
 /**
  * @typedef {Object} LtpQuote
  * @property {string} symbol
@@ -15,26 +13,7 @@ import { generateMockOHLCV } from "./mock-data.js";
  * @property {LtpQuote[]} ltps
  */
 
-/**
- * @typedef {Object} OhlcvEntry
- * @property {string} date
- * @property {number} open
- * @property {number} high
- * @property {number} low
- * @property {number} close
- * @property {number} volume
- */
-
-/**
- * @typedef {Object} ChartOhlcvResponse
- * @property {string} ticker
- * @property {'DAILY'|'WEEKLY'} timeframe
- * @property {number} peekBars
- * @property {OhlcvEntry[]} entries
- */
-
 const ltpCache = new Map();
-const chartCache = new Map();
 
 /**
  * Converts a copied market LTP response into an exchange-qualified quote map.
@@ -92,10 +71,9 @@ export function setMarketApiBaseUrl(baseUrl) {
   marketApiBaseUrl = String(baseUrl || "").replace(/\/$/, "");
 }
 
-/** Clears cached LTP and OHLCV entries. */
+/** Clears cached LTP entries. */
 export function clearMarketCache() {
   ltpCache.clear();
-  chartCache.clear();
 }
 
 /**
@@ -146,54 +124,4 @@ export async function fetchLTPs(symbols, exchange = "NSE") {
   });
 
   return { ltps };
-}
-
-/**
- * Fetches OHLCV chart bars matching:
- * GET /market/chart/{TICKER}?exchange=NSE&date=YYYY-MM-DD&timeframe=DAILY&peekBars=0
- * @param {{ ticker: string, exchange?: string, date: string, timeframe?: 'DAILY'|'WEEKLY', peekBars?: number }} params
- * @returns {Promise<ChartOhlcvResponse>}
- */
-export async function fetchChartOHLCV({
-  ticker,
-  exchange = "NSE",
-  date,
-  timeframe = "DAILY",
-  peekBars = 0,
-}) {
-  const tf = String(timeframe).toUpperCase() === "WEEKLY" ? "WEEKLY" : "DAILY";
-  const cacheKey = `${exchange}:${ticker}:${date}:${tf}:${peekBars}`;
-  if (chartCache.has(cacheKey)) return chartCache.get(cacheKey);
-
-  if (marketApiBaseUrl) {
-    try {
-      const qs = new URLSearchParams({
-        exchange,
-        date: date || "",
-        timeframe: tf,
-        peekBars: String(peekBars),
-      });
-      const res = await fetch(
-        `${marketApiBaseUrl}/market/chart/${encodeURIComponent(ticker)}?${qs}`,
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data?.entries)) {
-          chartCache.set(cacheKey, data);
-          return data;
-        }
-      }
-    } catch {
-      // Fall back seamlessly to deterministic mock OHLCV bars
-    }
-  }
-
-  const payload = {
-    ticker,
-    timeframe: tf,
-    peekBars: Number(peekBars) || 0,
-    entries: generateMockOHLCV(ticker, date, tf, Number(peekBars) || 0),
-  };
-  chartCache.set(cacheKey, payload);
-  return payload;
 }

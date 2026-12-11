@@ -70,7 +70,6 @@ export const STORAGE_KEY = "champion_journal_db_v1";
  * @typedef {Object} JournalSettings
  * @property {'light'|'dark'} theme
  * @property {Record<string, string[]>} visibleColumns
- * @property {{ showVolume: boolean, showSlLine: boolean }} chartSettings
  */
 
 /**
@@ -141,7 +140,6 @@ export function createDefaultJournalDB() {
         trade: [...DEFAULT_TRADE_COLUMNS],
         positionManager: [...DEFAULT_PM_COLUMNS],
       },
-      chartSettings: { showVolume: true, showSlLine: true },
     },
     journals: [
       {

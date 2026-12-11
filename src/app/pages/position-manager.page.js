@@ -3,7 +3,6 @@
  */
 import "../components/app-stat-card.js";
 import "../components/app-trade-table.js";
-import "../components/app-trade-charts-grid.js";
 import { wireSharedShell } from "./shared-shell.js";
 import {
   getState,
@@ -29,10 +28,8 @@ export function mountPage() {
   const settingsPop = document.querySelector("app-settings-popover");
 
   const ui = {
-    tab: "Table",
     quickFilter: "all",
     sortRules: [],
-    peek: false,
     ltpMap: {},
     openRows: [],
   };
@@ -59,42 +56,26 @@ export function mountPage() {
       ui.sortRules,
     );
 
-    toolbar.setAttribute("tab", ui.tab);
     toolbar.setAttribute("quick-filter", ui.quickFilter);
     toolbar.setAttribute("total-count", String(openOnly.length));
-    toolbar.setAttribute("peek", String(ui.peek));
 
     viewSlot.innerHTML = "";
-    if (ui.tab === "Charts") {
-      const grid = document.createElement("app-trade-charts-grid");
-      viewSlot.appendChild(grid);
-      grid.data = { rows: ui.openRows, peek: ui.peek, pageSize: 12 };
-    } else {
-      const table = document.createElement("app-trade-table");
-      viewSlot.appendChild(table);
-      table.data = {
-        mode: "pm",
-        rows: ui.openRows,
-        visibleColumns:
-          st.settings?.visibleColumns?.positionManager || DEFAULT_PM_COLUMNS,
-      };
-    }
+    const table = document.createElement("app-trade-table");
+    viewSlot.appendChild(table);
+    table.data = {
+      mode: "pm",
+      rows: ui.openRows,
+      visibleColumns:
+        st.settings?.visibleColumns?.positionManager || DEFAULT_PM_COLUMNS,
+    };
   }
 
-  toolbar.addEventListener("tab-change", (e) => {
-    ui.tab = e.detail.tab;
-    render();
-  });
   toolbar.addEventListener("filter-change", (e) => {
     ui.quickFilter = e.detail.quickFilter;
     render();
   });
   toolbar.addEventListener("sort-change", (e) => {
     ui.sortRules = [e.detail];
-    render();
-  });
-  toolbar.addEventListener("peek-change", (e) => {
-    ui.peek = e.detail.peek;
     render();
   });
   toolbar.addEventListener("open-settings", () => {

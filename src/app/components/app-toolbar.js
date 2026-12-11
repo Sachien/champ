@@ -3,18 +3,16 @@
  *
  * Attributes:
  * - mode: 'trade' | 'positions' | 'summary'
- * - tab: active segmented tab label ('Metrics' | 'Charts' | 'Table' | 'Monthly' | 'Quarterly' | 'Yearly')
+ * - tab: active summary period ('Monthly' | 'Quarterly' | 'Yearly')
  * - search: current search text
  * - quick-filter: 'all' | 'long' | 'short' | 'open' | 'closed' | 'winning' | 'losing'
  * - total-count: number of matching trades
- * - peek: 'true' | 'false'
  *
  * Custom Events:
  * - tab-change: { detail: { tab } }
  * - search-change: { detail: { search } }
  * - filter-change: { detail: { quickFilter, tag } }
  * - sort-change: { detail: { column, dir } }
- * - peek-change: { detail: { peek } }
  * - export-click, open-settings, open-help
  */
 import { SORTABLE_COLUMNS } from "../core/columns-config.js";
@@ -32,7 +30,7 @@ const QUICK_FILTERS = [
 
 class AppToolbar extends HTMLElement {
   static get observedAttributes() {
-    return ["mode", "tab", "search", "quick-filter", "total-count", "peek"];
+    return ["mode", "tab", "search", "quick-filter", "total-count"];
   }
 
   connectedCallback() {
@@ -56,18 +54,12 @@ class AppToolbar extends HTMLElement {
     const search = this.getAttribute("search") || "";
     const quick = this.getAttribute("quick-filter") || "all";
     const totalCount = this.getAttribute("total-count") || "0";
-    const peek = this.getAttribute("peek") === "true";
     const sortColumn =
       this.querySelector('[data-role="sort-col"]')?.value || "date";
     const sortDir =
       this.querySelector('[data-role="sort-dir"]')?.dataset.dir || "asc";
 
-    const tabs =
-      mode === "summary"
-        ? ["Monthly", "Quarterly", "Yearly"]
-        : mode === "positions"
-          ? ["Table", "Charts"]
-          : ["Metrics", "Charts"];
+    const tabs = mode === "summary" ? ["Monthly", "Quarterly", "Yearly"] : [];
 
     const segHtml = tabs
       .map((t) => {
@@ -92,7 +84,7 @@ class AppToolbar extends HTMLElement {
     this.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 py-2 px-2 bg-gray-1">
         <div class="flex flex-wrap items-center gap-2">
-          <div class="inline-flex items-center bg-gray-3 p-1 rounded-md h-9">${segHtml}</div>
+          ${tabs.length ? `<div class="inline-flex items-center bg-gray-3 p-1 rounded-md h-9">${segHtml}</div>` : ""}
           ${
             mode === "trade"
               ? `
@@ -120,16 +112,6 @@ class AppToolbar extends HTMLElement {
           }
         </div>
         <div class="flex items-center gap-2">
-          ${
-            activeTab === "Charts"
-              ? `
-            <label class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-xs font-medium text-gray-12 cursor-pointer">
-              <input data-role="peek" type="checkbox" ${peek ? "checked" : ""} class="accent-[var(--gold-9)]" />
-              <span>Peek (+10 bars)</span>
-            </label>
-          `
-              : ""
-          }
           ${
             mode === "trade" && activeTab === "Metrics"
               ? `
@@ -208,18 +190,6 @@ class AppToolbar extends HTMLElement {
         e.currentTarget.dataset.dir = next;
         e.currentTarget.textContent = next === "desc" ? "Desc" : "Asc";
         emitSort();
-      },
-    );
-    this.querySelector('[data-role="peek"]')?.addEventListener(
-      "change",
-      (e) => {
-        this.dispatchEvent(
-          new CustomEvent("peek-change", {
-            bubbles: true,
-            composed: true,
-            detail: { peek: e.target.checked },
-          }),
-        );
       },
     );
     this.querySelector('[data-act="export"]')?.addEventListener("click", () =>

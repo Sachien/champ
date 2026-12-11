@@ -12,7 +12,6 @@
  * - delete-leg: { detail: { tradeId, legId } }
  * - add-note: { detail: { tradeId, text } }
  */
-import "./app-chart-widget.js";
 import {
   esc,
   formatDateDisplay,
@@ -118,8 +117,6 @@ class AppTradeDetailModal extends HTMLElement {
             <div class="p-2.5 rounded border border-gray-6 bg-gray-1"><div class="text-[11px] text-gray-11">Position Size</div><div class="font-mono-num font-semibold">${formatINR(t.positionSize)}</div></div>
           </div>
 
-          <div data-chart-slot></div>
-
           <div class="rounded border border-gray-6 bg-gray-1 p-3 space-y-3">
             <div class="flex items-center justify-between"><h3 class="text-sm font-semibold">Orders / Legs</h3><span class="text-xs font-mono-num ${pnlCls}">Net Profit: ${formatINR(t.netProfit)} (${t.rr !== null ? formatR(t.rr) : "Open"})</span></div>
             <div class="overflow-x-auto">
@@ -155,10 +152,6 @@ class AppTradeDetailModal extends HTMLElement {
         </div>
       </div>
     `;
-
-    const chartEl = document.createElement("app-chart-widget");
-    chartEl.config = { trade: t, peekBars: 5, compact: false };
-    this.querySelector("[data-chart-slot]").appendChild(chartEl);
 
     this.querySelector("[data-close]").addEventListener("click", () =>
       this.close(),

@@ -27,7 +27,7 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 
 1. **Zero Custom Backend**: All P&L, R-multiples, win rates, open risk, exposure, and summary analytics run in `src/app/core/journal-engine.js`.
 2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v1`).
-3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote/chart fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
+3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **File Size Cap**: Keep every `.js` and `.html` file concise (under 150–200 lines).
 
 ---
@@ -41,7 +41,6 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
   "settings": {
     "theme": "light",
     "visibleColumns": { "trade": ["..."], "positionManager": ["..."] },
-    "chartSettings": { "showVolume": true, "showSlLine": true }
   },
   "journals": [
     {
@@ -86,7 +85,6 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 - **`src/app/core/market-api.js`**:
   - `parseLtpResponse(jsonString)` -> quote map keyed by `exchange:symbol`, with `{ symbol, exchange, ltp, date }`; response `close` becomes `ltp`.
   - `fetchLTPs(symbols, exchange='NSE')` -> `Promise<{ ltps: [{ symbol, exchange, ltp, prevClose, changePct, updatedAt }] }>`
-  - `fetchChartOHLCV({ ticker, exchange='NSE', date, timeframe='DAILY', peekBars=0 })` -> `Promise<{ ticker, timeframe, peekBars, entries: [{ date, open, high, low, close, volume }] }>`
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
 - **`src/app/core/journal-engine.js`** (and `summary-engine.js`):
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
@@ -115,10 +113,8 @@ The navbar LTP button builds a market quote URL from the current page's open pos
 | Tag                          | File                          | Attributes / Props                                                                           | Custom Events                                                                                                                              |
 | :--------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
 | `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-name`, `theme`                                               | `open-new-trade`, `toggle-theme`, `open-backup`, `open-help`, `open-ltp`                                                                       |
-| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`, `peek`            | `tab-change`, `search-change`, `filter-change`, `sort-change`, `peek-change`, `export-click`, `open-settings`, `open-help` |
+| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`            | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help` |
 | `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                             | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`                                                              |
-| `<app-chart-widget>`       | `app-chart-widget.js`       | Prop: `.config = { trade, peekBars, compact }`                                             | `open-trade`                                                                                                                             |
-| `<app-trade-charts-grid>`  | `app-trade-charts-grid.js`  | Prop: `.data = { rows, peek, pageSize }`                                                   | (bubbles `open-trade`)                                                                                                                   |
 | `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                | —                                                                                                                                         |
 | `<app-summary-matrix>`     | `app-summary-matrix.js`     | Prop: `.matrix = { periods, sections }`                                                    | `open-adjustments`                                                                                                                       |
 | `<app-trade-modal>`        | `app-trade-modal.js`        | Methods: `openCreate()`, `openEdit(trade)`                                               | `save-trade`                                                                                                                             |

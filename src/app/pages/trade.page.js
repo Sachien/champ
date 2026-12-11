@@ -1,8 +1,7 @@
 /**
- * Controller for trade.html (/trade Metrics & Charts views).
+ * Controller for the trade list view.
  */
 import "../components/app-trade-table.js";
-import "../components/app-trade-charts-grid.js";
 import { wireSharedShell } from "./shared-shell.js";
 import { getState, getActiveJournal, subscribe } from "../core/store.js";
 import { fetchLTPs } from "../core/market-api.js";
@@ -21,15 +20,9 @@ export function mountPage() {
   const settingsPop = document.querySelector("app-settings-popover");
 
   const ui = {
-    tab:
-      new URLSearchParams(window.location.search).get("tab")?.toUpperCase() ===
-      "CHARTS"
-        ? "Charts"
-        : "Metrics",
     search: "",
     quickFilter: "all",
     sortRules: [],
-    peek: false,
     ltpMap: {},
     computed: [],
   };
@@ -95,35 +88,23 @@ export function mountPage() {
     });
     ui.computed = sortTrades(filtered, ui.sortRules);
 
-    toolbar.setAttribute("tab", ui.tab);
     toolbar.setAttribute("quick-filter", ui.quickFilter);
     toolbar.setAttribute(
       "total-count",
       String(allComputed.filter((t) => !t.archived).length),
     );
-    toolbar.setAttribute("peek", String(ui.peek));
 
     viewSlot.innerHTML = "";
-    if (ui.tab === "Charts") {
-      const grid = document.createElement("app-trade-charts-grid");
-      viewSlot.appendChild(grid);
-      grid.data = { rows: ui.computed, peek: ui.peek, pageSize: 12 };
-    } else {
-      const table = document.createElement("app-trade-table");
-      viewSlot.appendChild(table);
-      table.data = {
-        mode: "trade",
-        rows: ui.computed,
-        visibleColumns:
-          st.settings?.visibleColumns?.trade || DEFAULT_TRADE_COLUMNS,
-      };
-    }
+    const table = document.createElement("app-trade-table");
+    viewSlot.appendChild(table);
+    table.data = {
+      mode: "trade",
+      rows: ui.computed,
+      visibleColumns:
+        st.settings?.visibleColumns?.trade || DEFAULT_TRADE_COLUMNS,
+    };
   }
 
-  toolbar.addEventListener("tab-change", (e) => {
-    ui.tab = e.detail.tab;
-    render();
-  });
   toolbar.addEventListener("search-change", (e) => {
     ui.search = e.detail.search;
     render();
@@ -134,10 +115,6 @@ export function mountPage() {
   });
   toolbar.addEventListener("sort-change", (e) => {
     ui.sortRules = [e.detail];
-    render();
-  });
-  toolbar.addEventListener("peek-change", (e) => {
-    ui.peek = e.detail.peek;
     render();
   });
   toolbar.addEventListener("export-click", () => exportVisibleCsv(ui.computed));
