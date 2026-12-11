@@ -153,11 +153,6 @@ class AppTradeModal extends HTMLElement {
     };
 
     const updateCharges = () => {
-      // const turnover =
-      //   Number(form.price.value || 0) * Number(form.qty.value || 0);
-      // const rate = form.seg.value === "fut" ? 0.0003 : 0.0012;
-      // form.charges.value = Math.round(turnover * rate + 40);
-
       if (
         form.seg.value &&
         form.type.value &&

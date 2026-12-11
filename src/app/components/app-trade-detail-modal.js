@@ -21,6 +21,7 @@ import {
   formatR,
   todayISO,
 } from "../core/formatters.js";
+import { calculateBrokerage } from "../utils/trades.js";
 
 class AppTradeDetailModal extends HTMLElement {
   open(trade, nav = { hasPrev: false, hasNext: false }) {
@@ -49,7 +50,7 @@ class AppTradeDetailModal extends HTMLElement {
           : "text-gray-12";
 
     const legsHtml = (t.legs || [])
-      .map((l) => {
+      .map((l, index) => {
         const sideBadge =
           l.side === "ENTRY"
             ? '<span class="px-1.5 py-0.5 rounded bg-blue-3 text-blue-9 text-[11px] font-semibold">ENTRY</span>'
@@ -70,7 +71,7 @@ class AppTradeDetailModal extends HTMLElement {
           <td class="py-1.5 px-2 text-right font-mono-num ${legPnl >= 0 ? "cj-pnl-pos" : "cj-pnl-neg"}">${formatINR(legPnl)}</td>
           <td class="py-1.5 px-2 text-right font-mono-num">${legR !== null ? formatR(legR) : "—"}</td>
           <td class="py-1.5 px-2 text-right">
-            ${t.legs.length > 1 ? `<button data-del-leg="${l.id}" class="text-red-text hover:underline">Delete</button>` : "—"}
+            ${index > 0 ? `<button data-del-leg="${l.id}" class="text-red-text hover:underline">Delete</button>` : "—"}
           </td>
         </tr>
       `;
@@ -127,12 +128,18 @@ class AppTradeDetailModal extends HTMLElement {
                 <tbody>${legsHtml}</tbody>
               </table>
             </div>
-            <form data-leg-form class="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-2 border-t border-gray-6">
+            <form data-leg-form class="grid grid-cols-2 sm:grid-cols-7 gap-2 pt-2 border-t border-gray-6">
               <select name="side" class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs"><option value="EXIT">EXIT</option><option value="ENTRY">PYRAMID (ENTRY)</option></select>
               <input name="date" type="date" value="${todayISO()}" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <input name="price" type="number" step="0.01" placeholder="Price" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <input name="qty" type="number" min="1" placeholder="Qty" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
-              <input name="charges" type="number" value="0" placeholder="Charges" class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
+              <input name="charges" type="number" step="0.01" placeholder="Charges" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
+              <div class="text-xs text-gray-11">Charges Calculator
+                <div class="flex items-center gap-2 mt-1">
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" checked /> Equity</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" /> Futures</label>
+                </div>
+              </div>
               <button type="submit" class="h-8 px-3 rounded bg-accent-9 text-white text-xs font-medium">+ Add Leg</button>
             </form>
           </div>
@@ -199,8 +206,56 @@ class AppTradeDetailModal extends HTMLElement {
         ),
       ),
     );
-    this.querySelector("[data-leg-form]").addEventListener("submit", (e) => {
+    const legForm = this.querySelector("[data-leg-form]");
+    const qtyInput = legForm.elements.namedItem("qty");
+    const legs = t.legs || [];
+    const entryQty = legs
+      .filter((leg) => leg.side === "ENTRY")
+      .reduce((total, leg) => total + Number(leg.qty || 0), 0);
+    const exitQty = legs
+      .filter((leg) => leg.side === "EXIT")
+      .reduce((total, leg) => total + Number(leg.qty || 0), 0);
+    const remainingQty = Math.max(0, entryQty - exitQty);
+    const validateExitQty = () => {
+      const exceedsRemaining =
+        legForm.side.value === "EXIT" &&
+        qtyInput.value &&
+        Number(qtyInput.value) > remainingQty;
+      qtyInput.setCustomValidity(
+        exceedsRemaining
+          ? `Exit quantity cannot exceed the remaining open quantity of ${remainingQty}.`
+          : "",
+      );
+      return !exceedsRemaining;
+    };
+    const updateCharges = () => {
+      if (legForm.seg.value && legForm.qty.value && legForm.price.value) {
+        const isBuy = (t.type === "Long") === (legForm.side.value === "ENTRY");
+        legForm.charges.value = calculateBrokerage(
+          legForm.seg.value,
+          isBuy ? "buy" : "sell",
+          Number(legForm.qty.value),
+          Number(legForm.price.value),
+          t.exchange || "NSE",
+        );
+      }
+    };
+    legForm.addEventListener("input", ()=> {
+      updateCharges();
+      validateExitQty();
+    });
+    // legForm.addEventListener("change", updateCharges);
+    // legForm.addEventListener("input", validateExitQty);
+    // legForm.addEventListener("change", validateExitQty);
+    updateCharges();
+    validateExitQty();
+
+    legForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!validateExitQty()) {
+        qtyInput.reportValidity();
+        return;
+      }
       const f = e.currentTarget;
       this.dispatchEvent(
         new CustomEvent("add-leg", {
