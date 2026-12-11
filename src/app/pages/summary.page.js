@@ -22,7 +22,10 @@ export function mountPage() {
   };
 
   const pageController = new AbortController();
-  const { syncNavbar } = wireSharedShell(() => ui.computed, pageController.signal);
+  const { syncNavbar } = wireSharedShell(
+    () => ui.computed,
+    pageController.signal,
+  );
 
   function render() {
     syncNavbar();
@@ -54,12 +57,19 @@ export function mountPage() {
     ui.quickFilter = e.detail.quickFilter;
     render();
   });
-  document.addEventListener("open-adjustments", () => {
-    settingsPop.openAdjustments(getActiveJournal().adjustments);
-  }, { signal: pageController.signal });
+  document.addEventListener(
+    "open-adjustments",
+    () => {
+      settingsPop.openAdjustments(getActiveJournal().adjustments);
+    },
+    { signal: pageController.signal },
+  );
 
   const unsubscribe = subscribe(() => render());
   render();
 
-  return () => { pageController.abort(); unsubscribe(); };
+  return () => {
+    pageController.abort();
+    unsubscribe();
+  };
 }

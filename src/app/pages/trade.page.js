@@ -35,7 +35,10 @@ export function mountPage() {
   };
 
   const pageController = new AbortController();
-  const { syncNavbar } = wireSharedShell(() => ui.computed, pageController.signal);
+  const { syncNavbar } = wireSharedShell(
+    () => ui.computed,
+    pageController.signal,
+  );
 
   function exportVisibleCsv(rows) {
     const headers = [
@@ -143,7 +146,8 @@ export function mountPage() {
     settingsPop.openColumns({
       gridKey: "trade",
       catalog: TRADE_GRID_COLUMNS,
-      visibleColumns: st.settings?.visibleColumns?.trade || DEFAULT_TRADE_COLUMNS,
+      visibleColumns:
+        st.settings?.visibleColumns?.trade || DEFAULT_TRADE_COLUMNS,
       defaultColumns: DEFAULT_TRADE_COLUMNS,
     });
   });
@@ -159,5 +163,8 @@ export function mountPage() {
   const unsubscribe = subscribe(() => render());
   refreshQuotes();
 
-  return () => { pageController.abort(); unsubscribe(); };
+  return () => {
+    pageController.abort();
+    unsubscribe();
+  };
 }

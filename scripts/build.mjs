@@ -15,18 +15,33 @@ function minifyHtml(html) {
 
 await rm(output, { recursive: true, force: true });
 await mkdir(path.join(output, "assets", "styles"), { recursive: true });
-await cp(path.join(source, "assets", "images"), path.join(output, "assets", "images"), {
-  recursive: true,
-});
+await cp(
+  path.join(source, "assets", "images"),
+  path.join(output, "assets", "images"),
+  {
+    recursive: true,
+  },
+);
 
-for (const file of ["index.html", "trade.html", "position-manager.html", "summary.html"]) {
+for (const file of [
+  "index.html",
+  "trade.html",
+  "position-manager.html",
+  "summary.html",
+]) {
   const html = await readFile(path.join(source, file), "utf8");
   await writeFile(path.join(output, file), minifyHtml(html));
 }
 
-const theme = await readFile(path.join(source, "assets/styles/theme.css"), "utf8");
+const theme = await readFile(
+  path.join(source, "assets/styles/theme.css"),
+  "utf8",
+);
 const minifiedTheme = await transform(theme, { loader: "css", minify: true });
-await writeFile(path.join(output, "assets/styles/theme.css"), minifiedTheme.code);
+await writeFile(
+  path.join(output, "assets/styles/theme.css"),
+  minifiedTheme.code,
+);
 
 const tailwindConfig = await readFile(
   path.join(source, "assets/styles/tailwind-config.js"),

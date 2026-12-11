@@ -53,13 +53,12 @@ export function wireSharedShell(getComputedTrades, signal) {
     });
   };
 
-  const listen = (type, callback) => document.addEventListener(type, callback, { signal });
+  const listen = (type, callback) =>
+    document.addEventListener(type, callback, { signal });
   listen("open-new-trade", () => tradeModal?.openCreate());
   listen("toggle-theme", () => setTheme());
   listen("open-help", () => settingsPop?.openHelp());
-  listen("open-backup", () =>
-    settingsPop?.openBackup(exportJournalJSON()),
-  );
+  listen("open-backup", () => settingsPop?.openBackup(exportJournalJSON()));
   listen("open-ltp", () => {
     const tickers = [];
     const seen = new Set();
@@ -177,9 +176,7 @@ export function wireSharedShell(getComputedTrades, signal) {
     setVisibleColumns(e.detail.gridKey, e.detail.columns),
   );
   listen("add-adjustment", (e) => addAdjustment(e.detail));
-  listen("delete-adjustment", (e) =>
-    deleteAdjustment(e.detail.id),
-  );
+  listen("delete-adjustment", (e) => deleteAdjustment(e.detail.id));
   listen("import-json", (e) => {
     try {
       importDatabase(e.detail.json);

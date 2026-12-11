@@ -38,7 +38,10 @@ export function mountPage() {
   };
 
   const pageController = new AbortController();
-  const { syncNavbar } = wireSharedShell(() => ui.openRows, pageController.signal);
+  const { syncNavbar } = wireSharedShell(
+    () => ui.openRows,
+    pageController.signal,
+  );
 
   function render() {
     syncNavbar();
@@ -105,12 +108,14 @@ export function mountPage() {
     });
   });
 
-  document.addEventListener("inline-edit-sl", (e) =>
-    updateTrade(e.detail.id, { currentSl: e.detail.currentSl }),
+  document.addEventListener(
+    "inline-edit-sl",
+    (e) => updateTrade(e.detail.id, { currentSl: e.detail.currentSl }),
     { signal: pageController.signal },
   );
-  document.addEventListener("inline-edit-cmp", (e) =>
-    setLtpOverride(e.detail.symbol, e.detail.cmp),
+  document.addEventListener(
+    "inline-edit-cmp",
+    (e) => setLtpOverride(e.detail.symbol, e.detail.cmp),
     { signal: pageController.signal },
   );
 
@@ -125,5 +130,8 @@ export function mountPage() {
   const unsubscribe = subscribe(() => render());
   refreshQuotes();
 
-  return () => { pageController.abort(); unsubscribe(); };
+  return () => {
+    pageController.abort();
+    unsubscribe();
+  };
 }
