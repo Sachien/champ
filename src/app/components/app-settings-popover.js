@@ -151,8 +151,9 @@ class AppSettingsPopover extends HTMLElement {
           : "No open positions were found to request LTP data for."
       }</p>
       <label class="block text-xs font-medium text-gray-11">LTP response JSON
-        <textarea data-ltp-json rows="10" placeholder="Paste the LTP JSON response here" class="mt-1 w-full p-2 rounded border border-gray-7 bg-gray-1 font-mono-num text-[11px]"></textarea>
+        <textarea data-ltp-json rows="10" placeholder="Click to paste from clipboard, or paste JSON here" class="mt-1 w-full p-2 rounded border border-gray-7 bg-gray-1 font-mono-num text-[11px]"></textarea>
       </label>
+      <p data-ltp-status class="mt-1 text-xs text-gray-11" role="status"></p>
       <p data-ltp-error class="hidden mt-2 text-xs text-red-text" role="alert"></p>
       <div class="flex justify-end gap-2 pt-3">
         <button data-close class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Cancel</button>
@@ -161,11 +162,38 @@ class AppSettingsPopover extends HTMLElement {
     `,
     );
 
+    const textarea = this.querySelector("[data-ltp-json]");
+    const statusElement = this.querySelector("[data-ltp-status]");
+    const errorElement = this.querySelector("[data-ltp-error]");
+
+    textarea.addEventListener("click", async () => {
+      if (!navigator.clipboard?.readText) {
+        statusElement.textContent = "Clipboard access unavailable; paste the JSON manually.";
+        return;
+      }
+      try {
+        const clipboardText = await navigator.clipboard.readText();
+        if (!clipboardText.trim()) {
+          statusElement.textContent = "Clipboard is empty; paste the JSON manually.";
+          return;
+        }
+        textarea.value = clipboardText;
+        errorElement.textContent = "";
+        errorElement.classList.add("hidden");
+        statusElement.textContent = "Pasted from clipboard.";
+      } catch {
+        statusElement.textContent = "Clipboard access was blocked; paste the JSON manually.";
+      }
+    });
+    textarea.addEventListener("input", () => {
+      errorElement.textContent = "";
+      errorElement.classList.add("hidden");
+      statusElement.textContent = "";
+    });
+
     this.querySelector("[data-save-ltp]").addEventListener("click", () => {
       try {
-        const ltpMap = parseLtpResponse(
-          this.querySelector("[data-ltp-json]").value,
-        );
+        const ltpMap = parseLtpResponse(textarea.value.trim());
         this.dispatchEvent(
           new CustomEvent("import-ltp", {
             bubbles: true,
@@ -177,7 +205,6 @@ class AppSettingsPopover extends HTMLElement {
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Unable to import LTP data";
-        const errorElement = this.querySelector("[data-ltp-error]");
         errorElement.textContent = message;
         errorElement.classList.remove("hidden");
       }
