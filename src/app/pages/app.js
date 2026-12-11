@@ -28,10 +28,14 @@ let routeVersion = 0;
 
 function currentRoute() {
   const requested = new URLSearchParams(window.location.search).get("route");
-  const fromQuery = requested === "positions" ? "/position-manager.html" : requested === "summary" ? "/summary.html" : "/trade.html";
+  const fromQuery = requested === "trades" ? "/trade.html" : requested === "summary" ? "/summary.html" : "/position-manager.html";
   const pathname = window.location.pathname.split("/").pop();
   if (!pathname || pathname === "index.html") return routes[fromQuery];
-  return routes[`/${pathname}`] || routes["/trade.html"];
+  return routeFromPath(pathname) || routes["/position-manager.html"];
+}
+
+function routeFromPath(pathname) {
+  return routes[`/${pathname}`];
 }
 
 async function renderRoute() {
@@ -53,7 +57,7 @@ document.addEventListener("click", (event) => {
   const link = event.target.closest("a[href]");
   if (!link || link.target || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const url = new URL(link.href, window.location.href);
-  if (url.origin !== window.location.origin || !routes[url.pathname]) return;
+  if (url.origin !== window.location.origin || !routeFromPath(url.pathname.split("/").pop())) return;
   event.preventDefault();
   history.pushState({}, "", `${url.pathname}${url.search}${url.hash}`);
   renderRoute();
