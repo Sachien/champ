@@ -37,7 +37,8 @@ class AppToolbar extends HTMLElement {
     this.render();
   }
 
-  attributeChangedCallback(name) {
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (oldValue === newValue) return;
     if (name === "search" && this.querySelector('[data-role="search"]')) return;
     this.render();
   }
