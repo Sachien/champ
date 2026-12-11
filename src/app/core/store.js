@@ -141,7 +141,9 @@ export function addTradeNote(tradeId, text) {
 /** @param {string} symbol @param {number} price */
 export function setLtpOverride(symbol, price) {
   withJournal((j) => {
-    j.ltpOverrides[symbol] = Number(price);
+    const override = Number(price);
+    if (override === 0) delete j.ltpOverrides[symbol];
+    else j.ltpOverrides[symbol] = override;
   });
 }
 

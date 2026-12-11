@@ -76,7 +76,7 @@ export function computeTradeMetrics(
   const quote = importedQuote ||
     ltpMap[trade.symbol] || { ltp: avgEntry, prevClose: avgEntry };
   const cmp = Number(
-    importedQuote?.ltp ?? ltpOverrides[trade.symbol] ?? quote.ltp ?? avgEntry,
+    ltpOverrides[trade.symbol] ?? importedQuote?.ltp ?? quote.ltp ?? avgEntry,
   );
   const changePct =
     trade.type === "Short"
