@@ -57,6 +57,11 @@ class AppToolbar extends HTMLElement {
     const quick = this.getAttribute("quick-filter") || "all";
     const totalCount = this.getAttribute("total-count") || "0";
     const peek = this.getAttribute("peek") === "true";
+    const sortColumn =
+      this.querySelector('[data-role="sort-col"]')?.value ||
+      "date";
+    const sortDir =
+      this.querySelector('[data-role="sort-dir"]')?.dataset.dir || "asc";
 
     const tabs =
       mode === "summary"
@@ -81,7 +86,8 @@ class AppToolbar extends HTMLElement {
     ).join("");
 
     const sortOpts = SORTABLE_COLUMNS.map(
-      (c) => `<option value="${c.key}">${c.label}</option>`,
+      (c) =>
+        `<option value="${c.key}" ${c.key === sortColumn ? "selected" : ""}>${c.label}</option>`,
     ).join("");
 
     this.innerHTML = `
@@ -103,12 +109,12 @@ class AppToolbar extends HTMLElement {
             ${filterOpts}
           </select>
           ${
-            mode === "trade"
+            mode !== "summary"
               ? `
             <div class="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-gray-7 bg-gray-1 text-sm">
               <span class="text-gray-11 text-xs">⇅ Sort:</span>
               <select data-role="sort-col" class="bg-transparent text-gray-12 text-xs font-medium focus:outline-none">${sortOpts}</select>
-              <button data-role="sort-dir" data-dir="desc" class="px-1.5 py-0.5 rounded bg-gray-3 text-xs font-mono text-gray-12 hover:bg-gray-4">Desc</button>
+              <button data-role="sort-dir" data-dir="${sortDir}" class="px-1.5 py-0.5 rounded bg-gray-3 text-xs font-mono text-gray-12 hover:bg-gray-4">${sortDir === "desc" ? "Desc" : "Asc"}</button>
             </div>
           `
               : ""

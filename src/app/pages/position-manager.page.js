@@ -17,6 +17,7 @@ import {
   computeTradeMetrics,
   computePositionKPIs,
   filterTrades,
+  sortTrades,
 } from "../core/journal-engine.js";
 import { DEFAULT_PM_COLUMNS } from "../core/journal-storage.js";
 import { PM_GRID_COLUMNS } from "../core/columns-config.js";
@@ -29,6 +30,7 @@ const settingsPop = document.querySelector("app-settings-popover");
 const ui = {
   tab: "Table",
   quickFilter: "all",
+  sortRules: [],
   peek: false,
   ltpMap: {},
   openRows: [],
@@ -47,7 +49,10 @@ function render() {
   statCard.kpis = computePositionKPIs(allComputed);
 
   const openOnly = allComputed.filter((t) => t.openQty > 0 && !t.archived);
-  ui.openRows = filterTrades(openOnly, { quickFilter: ui.quickFilter });
+  ui.openRows = sortTrades(
+    filterTrades(openOnly, { quickFilter: ui.quickFilter }),
+    ui.sortRules,
+  );
 
   toolbar.setAttribute("tab", ui.tab);
   toolbar.setAttribute("quick-filter", ui.quickFilter);
@@ -77,6 +82,10 @@ toolbar.addEventListener("tab-change", (e) => {
 });
 toolbar.addEventListener("filter-change", (e) => {
   ui.quickFilter = e.detail.quickFilter;
+  render();
+});
+toolbar.addEventListener("sort-change", (e) => {
+  ui.sortRules = [e.detail];
   render();
 });
 toolbar.addEventListener("peek-change", (e) => {

@@ -173,8 +173,9 @@ export function filterTrades(trades, filterState = {}) {
  * @returns {Array<Object>}
  */
 export function sortTrades(trades, sortRules = []) {
-  if (!sortRules.length)
-    return [...trades].sort((a, b) => (b.sno || 0) - (a.sno || 0));
+  if (!sortRules.length) sortRules = [{ column: "date", dir: "asc" }];
+
+  sortRules.push({ column: "sno", dir: "asc" }); // Always sort by serial number as last rule
   return [...trades].sort((a, b) => {
     for (const { column, dir } of sortRules) {
       const va = a[column];
