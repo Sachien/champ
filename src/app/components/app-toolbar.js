@@ -58,8 +58,7 @@ class AppToolbar extends HTMLElement {
     const totalCount = this.getAttribute("total-count") || "0";
     const peek = this.getAttribute("peek") === "true";
     const sortColumn =
-      this.querySelector('[data-role="sort-col"]')?.value ||
-      "date";
+      this.querySelector('[data-role="sort-col"]')?.value || "date";
     const sortDir =
       this.querySelector('[data-role="sort-dir"]')?.dataset.dir || "asc";
 

@@ -39,7 +39,13 @@ export const PM_GRID_COLUMNS = [
   { key: "timeframe", label: "Timeframe", align: "center" },
   { key: "date", label: "Date", align: "center", mono: true },
   { key: "days", label: "Days", align: "right", mono: true },
-  { key: "tradingDays", label: "TD", description: "Trading Days", align: "right", mono: true },
+  {
+    key: "tradingDays",
+    label: "TD",
+    description: "Trading Days",
+    align: "right",
+    mono: true,
+  },
   { key: "openRiskR", label: "Open Risk R", align: "right", mono: true },
   {
     key: "unrealisedR",

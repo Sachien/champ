@@ -240,7 +240,7 @@ class AppTradeDetailModal extends HTMLElement {
         );
       }
     };
-    legForm.addEventListener("input", ()=> {
+    legForm.addEventListener("input", () => {
       updateCharges();
       validateExitQty();
     });
