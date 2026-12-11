@@ -182,21 +182,14 @@ class AppTradeModal extends HTMLElement {
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const symbol = form.symbol.value.trim().toUpperCase();
-      const meta = {
-        name: symbol,
-        sector: "Equities",
-        industry: "General",
-      };
       const tags = form.tags.value
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
       const payload = {
         symbol,
-        name: meta.name,
+        name: symbol,
         exchange: "NSE",
-        sector: meta.sector,
-        industry: meta.industry,
         type: form.type.value,
         timeframe: form.timeframe.value,
         initialSl: Number(form.sl.value),

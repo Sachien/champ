@@ -91,7 +91,7 @@ class AppToolbar extends HTMLElement {
               ? `
             <div class="relative">
               <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-accent-11 text-xs pointer-events-none">⌕</span>
-              <input data-role="search" type="search" value="${esc(search)}" placeholder="Search name, symbol, industry, sector"
+              <input data-role="search" type="search" value="${esc(search)}" placeholder="Search name, symbol, tags"
                 class="h-9 w-64 sm:w-72 pl-7 pr-3 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 placeholder:text-gray-11 focus:outline-none focus:ring-1 focus:ring-accent-9" />
             </div>
           `

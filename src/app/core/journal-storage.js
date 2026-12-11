@@ -26,8 +26,6 @@ export const STORAGE_KEY = "champion_journal_db_v1";
  * @property {string} symbol
  * @property {string} name
  * @property {string} exchange
- * @property {string} sector
- * @property {string} industry
  * @property {'Long'|'Short'} type
  * @property {'Daily'|'Weekly'} timeframe
  * @property {number} initialSl
@@ -126,6 +124,33 @@ export const DEFAULT_PM_COLUMNS = [
   "unrealisedR",
 ];
 
+function removeSectorIndustry(db) {
+  let changed = false;
+  db.journals.forEach((journal) => {
+    (journal.trades || []).forEach((trade) => {
+      if (Object.hasOwn(trade, "sector")) {
+        delete trade.sector;
+        changed = true;
+      }
+      if (Object.hasOwn(trade, "industry")) {
+        delete trade.industry;
+        changed = true;
+      }
+    });
+  });
+  Object.values(db.settings?.visibleColumns || {}).forEach((columns) => {
+    if (!Array.isArray(columns)) return;
+    const filtered = columns.filter(
+      (column) => column !== "sector" && column !== "industry",
+    );
+    if (filtered.length !== columns.length) {
+      columns.splice(0, columns.length, ...filtered);
+      changed = true;
+    }
+  });
+  return changed;
+}
+
 /**
  * Creates a fresh default single-JSON database seeded with offline mock trades.
  * @returns {JournalDatabase}
@@ -202,6 +227,7 @@ export function loadJournalDB() {
     ) {
       return createDefaultJournalDB();
     }
+    if (removeSectorIndustry(parsed)) saveJournalDB(parsed);
     return parsed;
   } catch {
     return createDefaultJournalDB();
@@ -240,6 +266,7 @@ export function importJournalJSON(jsonString) {
       "Invalid Champion Journal JSON schema: missing journals array.",
     );
   }
+  removeSectorIndustry(parsed);
   saveJournalDB(parsed);
   return parsed;
 }

@@ -108,8 +108,6 @@ export function wireSharedShell(getComputedTrades, signal) {
       updateTrade(tradeId, {
         symbol: payload.symbol,
         name: payload.name,
-        sector: payload.sector,
-        industry: payload.industry,
         type: payload.type,
         timeframe: payload.timeframe,
         initialSl: payload.initialSl,
@@ -121,8 +119,6 @@ export function wireSharedShell(getComputedTrades, signal) {
         symbol: payload.symbol,
         name: payload.name,
         exchange: payload.exchange,
-        sector: payload.sector,
-        industry: payload.industry,
         type: payload.type,
         timeframe: payload.timeframe,
         initialSl: payload.initialSl,

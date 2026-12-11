@@ -50,7 +50,7 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
       "trades": [
         {
           "id": "t-20", "sno": 20, "symbol": "INFY", "name": "Infosys Ltd",
-          "exchange": "NSE", "sector": "IT", "industry": "Computers - Software",
+          "exchange": "NSE",
           "type": "Long", "timeframe": "Daily",
           "initialSl": 1815, "currentSl": 1835,
           "tags": ["Breakout"], "notes": [{ "id": "n-1", "date": "2026-12-07", "text": "..." }],

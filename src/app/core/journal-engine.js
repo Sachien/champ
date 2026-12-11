@@ -151,8 +151,7 @@ export function filterTrades(trades, filterState = {}) {
   return trades.filter((t) => {
     if (!filterState.includeArchived && t.archived) return false;
     if (q) {
-      const hay =
-        `${t.symbol} ${t.name} ${t.sector} ${t.industry} ${(t.tags || []).join(" ")}`.toLowerCase();
+      const hay = `${t.symbol} ${t.name} ${(t.tags || []).join(" ")}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     if (tag && !(t.tags || []).includes(tag)) return false;

@@ -5,8 +5,6 @@
 /** @type {Array<{ key: string, label: string, align?: 'left'|'right'|'center', mono?: boolean, group?: 'trade'|'pm'|'both' }>} */
 export const TRADE_GRID_COLUMNS = [
   { key: "name", label: "Name", align: "left" },
-  { key: "sector", label: "Sector", align: "left" },
-  { key: "industry", label: "Industry", align: "left" },
   { key: "exchange", label: "Exchange", align: "center" },
   { key: "type", label: "Type", align: "center" },
   { key: "timeframe", label: "Timeframe", align: "center" },
