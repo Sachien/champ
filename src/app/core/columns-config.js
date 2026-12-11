@@ -62,6 +62,13 @@ export const PM_GRID_COLUMNS = [
     align: "right",
     mono: true,
   },
+  {
+    key: "rpt",
+    label: "RPT",
+    description: "Risk Per Trade",
+    align: "right",
+    mono: true,
+  },
   { key: "openQty", label: "Open Qty", align: "right", mono: true },
   { key: "entry", label: "Entry Price", align: "right", mono: true },
   { key: "sl", label: "SL", align: "right", mono: true },

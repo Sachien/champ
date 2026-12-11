@@ -36,11 +36,11 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 
 ```json
 {
-  "version": 1,
+  "version": 3,
   "activeJournalId": "journal-sachin",
   "settings": {
     "theme": "light",
-    "visibleColumns": { "trade": ["..."], "positionManager": ["..."] },
+    "visibleColumns": { "trade": ["..."], "positionManager": ["..."] }
   },
   "journals": [
     {
@@ -49,21 +49,54 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
       "accountCapital": 2500000,
       "trades": [
         {
-          "id": "t-20", "sno": 20, "symbol": "INFY", "name": "Infosys Ltd",
+          "id": "t-20",
+          "sno": 20,
+          "symbol": "INFY",
+          "name": "Infosys Ltd",
           "exchange": "NSE",
-          "type": "Long", "timeframe": "Daily",
-          "initialSl": 1815, "currentSl": 1835,
-          "tags": ["Breakout"], "notes": [{ "id": "n-1", "date": "2026-12-07", "text": "..." }],
+          "type": "Long",
+          "timeframe": "Daily",
+          "initialSl": 1815,
+          "currentSl": 1835,
+          "tags": ["Breakout"],
+          "notes": [{ "id": "n-1", "date": "2026-12-07", "text": "..." }],
           "archived": false,
-          "legs": [{ "id": "l1", "side": "ENTRY", "date": "2026-12-07", "price": 1860, "qty": 603, "charges": 1697 }]
+          "legs": [
+            {
+              "id": "l1",
+              "side": "ENTRY",
+              "date": "2026-12-07",
+              "price": 1860,
+              "qty": 603,
+              "charges": 1697
+            }
+          ]
         }
       ],
       "tags": ["Breakout"],
-      "savedFilters": [{ "id": "f-may", "name": "Q4 Breakouts", "criteria": { "tag": "Breakout" } }],
-      "adjustments": [{ "id": "adj-1", "date": "2026-11-15", "label": "DP & AMC Charges", "amount": -450 }],
+      "savedFilters": [
+        {
+          "id": "f-may",
+          "name": "Q4 Breakouts",
+          "criteria": { "tag": "Breakout" }
+        }
+      ],
+      "adjustments": [
+        {
+          "id": "adj-1",
+          "date": "2026-11-15",
+          "label": "DP & AMC Charges",
+          "amount": -450
+        }
+      ],
       "ltpOverrides": {},
       "ltpMap": {
-        "NSE:ICICIBANK": { "symbol": "ICICIBANK", "exchange": "NSE", "ltp": 1657.9, "date": "2026-12-09" }
+        "NSE:ICICIBANK": {
+          "symbol": "ICICIBANK",
+          "exchange": "NSE",
+          "ltp": 1657.9,
+          "date": "2026-12-09"
+        }
       }
     }
   ]
@@ -100,7 +133,7 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 - Trades and Positions have sortable columns; Date ascending is the default. Positions sorts its open, unarchived trades. The Summary page uses its period tabs instead.
 - In Positions, Trading Days is highlighted when `tradingDays >= 5` and `openPct === 100`. Open Risk R is highlighted when `unrealisedR > 1` and `openRisk < 0`.
 - Trade detail leg entry/exit charges use the Equity/Futures calculator. An EXIT cannot exceed the remaining open quantity.
-- Position Manager column settings show each column's description, falling back to its label when no separate description is defined.
+- Position Manager includes RPT and column settings show each column's description, falling back to its label when no separate description is defined.
 
 ### LTP Import Flow
 
@@ -110,13 +143,13 @@ The navbar LTP button builds a market quote URL from the current page's open pos
 
 ## 5. `<app-*>` Web Component Registry
 
-| Tag                          | File                          | Attributes / Props                                                                           | Custom Events                                                                                                                              |
-| :--------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-name`, `theme`                                               | `open-new-trade`, `toggle-theme`, `open-backup`, `open-help`, `open-ltp`                                                                       |
-| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`            | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help` |
-| `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                             | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`                                                              |
-| `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                | —                                                                                                                                         |
-| `<app-summary-matrix>`     | `app-summary-matrix.js`     | Prop: `.matrix = { periods, sections }`                                                    | `open-adjustments`                                                                                                                       |
-| `<app-trade-modal>`        | `app-trade-modal.js`        | Methods: `openCreate()`, `openEdit(trade)`                                               | `save-trade`                                                                                                                             |
-| `<app-trade-detail-modal>` | `app-trade-detail-modal.js` | Method: `open(trade, { hasPrev, hasNext })`                                                | `nav-trade`, `edit-trade`, `archive-trade`, `add-leg`, `delete-leg`, `add-note`                                                |
-| `<app-settings-popover>`   | `app-settings-popover.js`   | Methods: `openColumns(...)`, `openBackup(...)`, `openAdjustments(...)`, `openLtpImport(count)`, `openHelp()` | `columns-change`, `import-json`, `import-ltp`, `reset-db`, `add-adjustment`, `delete-adjustment`                                               |
+| Tag                        | File                        | Attributes / Props                                                                                           | Custom Events                                                                                               |
+| :------------------------- | :-------------------------- | :----------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-name`, `theme`                                                                     | `open-new-trade`, `toggle-theme`, `open-backup`, `open-help`, `open-ltp`                                    |
+| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`                                                | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help` |
+| `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                                               | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`                                       |
+| `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                                  | —                                                                                                           |
+| `<app-summary-matrix>`     | `app-summary-matrix.js`     | Prop: `.matrix = { periods, sections }`                                                                      | `open-adjustments`                                                                                          |
+| `<app-trade-modal>`        | `app-trade-modal.js`        | Methods: `openCreate()`, `openEdit(trade)`                                                                   | `save-trade`                                                                                                |
+| `<app-trade-detail-modal>` | `app-trade-detail-modal.js` | Method: `open(trade, { hasPrev, hasNext })`                                                                  | `nav-trade`, `edit-trade`, `archive-trade`, `add-leg`, `delete-leg`, `add-note`                             |
+| `<app-settings-popover>`   | `app-settings-popover.js`   | Methods: `openColumns(...)`, `openBackup(...)`, `openAdjustments(...)`, `openLtpImport(count)`, `openHelp()` | `columns-change`, `import-json`, `import-ltp`, `reset-db`, `add-adjustment`, `delete-adjustment`            |
