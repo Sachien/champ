@@ -26,7 +26,7 @@ function pnlCls(v) {
   return "cj-pnl-neutral";
 }
 
-function formatCell(row, key) {
+function formatCell(row, key, mode) {
   switch (key) {
     case "date":
     case "latestExitDate":
@@ -34,8 +34,13 @@ function formatCell(row, key) {
     case "quantity":
     case "openQty":
     case "days":
-    case "tradingDays":
       return formatINR(row[key], 0);
+    case "tradingDays": {
+      const value = formatINR(row[key], 0);
+      return mode === "pm" && row.tradingDays >= 5 && row.openPct === 100
+        ? `<span style="background-color:#ffff00">${value}</span>`
+        : value;
+    }
     case "entry":
     case "sl":
     case "exitPrice":
@@ -64,9 +69,15 @@ function formatCell(row, key) {
       return `<span class="${pnlCls(row[key])}">${formatINR(row[key], 0)}</span>`;
     case "rr":
     case "openRiskR":
-    case "unrealisedR":
+    case "unrealisedR": {
       if (row[key] === null) return "—";
-      return `<span class="${pnlCls(row[key])}">${formatR(row[key])}</span>`;
+      const highlightOpenRisk =
+        mode === "pm" &&
+        key === "openRiskR" &&
+        row.unrealisedR > 1 &&
+        row.openRisk < 0;
+      return `<span class="${pnlCls(row[key])}"${highlightOpenRisk ? ' style="background-color:#ffff00"' : ""}>${formatR(row[key])}</span>`;
+    }
     case "tags":
       return (
         (row.tags || [])
@@ -132,7 +143,7 @@ class AppTradeTable extends HTMLElement {
                       ? "text-center"
                       : "text-left";
                 const mono = c.mono ? "font-mono-num" : "";
-                return `<td class="${align} ${mono}">${formatCell(r, c.key)}</td>`;
+                return `<td class="${align} ${mono}">${formatCell(r, c.key, mode)}</td>`;
               })
               .join("");
 
