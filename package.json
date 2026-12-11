@@ -1,6 +1,8 @@
 {
   "scripts": {
     "dev": "python3 -m http.server 3000 --directory src",
+    "build": "node scripts/build.mjs",
+    "local-build": "npm run build && python3 -m http.server 3000 --directory dist",
     "pretty": "prettier --write \"./**/*.{js,jsx,mjs,cjs,ts,tsx,json}\"",
     "lint": "eslint",
     "prepare": "husky"
@@ -10,6 +12,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
