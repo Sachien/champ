@@ -53,7 +53,7 @@ class AppSettingsPopover extends HTMLElement {
         (c) => `
       <label class="flex items-center gap-2 text-xs py-1 cursor-pointer">
         <input type="checkbox" value="${c.key}" ${visibleColumns.includes(c.key) ? "checked" : ""} class="accent-[var(--gold-9)]" />
-        <span>${esc(c.label)}</span>
+        <span>${esc(c.description || c.label)}</span>
       </label>
     `,
       )

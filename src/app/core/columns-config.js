@@ -32,17 +32,19 @@ export const TRADE_GRID_COLUMNS = [
   { key: "charges", label: "Charges", align: "right", mono: true },
 ];
 
+/** @type {Array<{ key: string, label: string, description: string, align?: 'left'|'right'|'center', mono?: boolean, group?: 'trade'|'pm'|'both' }>} */
 export const PM_GRID_COLUMNS = [
   { key: "exchange", label: "Exchange", align: "center" },
   { key: "type", label: "Type", align: "center" },
   { key: "timeframe", label: "Timeframe", align: "center" },
   { key: "date", label: "Date", align: "center", mono: true },
   { key: "days", label: "Days", align: "right", mono: true },
-  { key: "tradingDays", label: "Trading Days", align: "right", mono: true },
+  { key: "tradingDays", label: "TD", description: "Trading Days", align: "right", mono: true },
   { key: "openRiskR", label: "Open Risk R", align: "right", mono: true },
   {
     key: "unrealisedR",
-    label: "Unr R Multiple",
+    label: "URM",
+    description: "Unrealised R Multiple",
     align: "right",
     mono: true,
   },
@@ -52,6 +54,7 @@ export const PM_GRID_COLUMNS = [
   {
     key: "unrealisedProfit",
     label: "Unr Profit",
+    description: "Unrealised Profit",
     align: "right",
     mono: true,
   },
