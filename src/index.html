@@ -1,14 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="light light-theme">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="refresh" content="0; url=./trade.html" />
   <title>Champion Journal</title>
   <link rel="icon" type="image/svg+xml" href="./assets/images/logo.svg" />
-  <script>window.location.replace('./trade.html');</script>
+  <link rel="stylesheet" href="./assets/styles/theme.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./assets/styles/tailwind-config.js"></script>
 </head>
-<body>
-  <p>Redirecting to <a href="./trade.html">Trades</a>…</p>
+<body class="min-h-[100dvh] bg-gray-1 text-gray-12 font-sans flex flex-col">
+  <app-navbar></app-navbar>
+  <main id="app-main" class="flex-1 flex flex-col px-2 min-h-0"></main>
+  <app-trade-modal></app-trade-modal>
+  <app-trade-detail-modal></app-trade-detail-modal>
+  <app-settings-popover></app-settings-popover>
+  <script type="module" src="./app/pages/app.js"></script>
 </body>
 </html>

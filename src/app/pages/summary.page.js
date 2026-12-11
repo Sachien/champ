@@ -10,51 +10,56 @@ import {
   filterTrades,
 } from "../core/journal-engine.js";
 
-const toolbar = document.querySelector("app-toolbar");
-const matrixEl = document.querySelector("app-summary-matrix");
-const settingsPop = document.querySelector("app-settings-popover");
+export function mountPage() {
+  const toolbar = document.querySelector("app-toolbar");
+  const matrixEl = document.querySelector("app-summary-matrix");
+  const settingsPop = document.querySelector("app-settings-popover");
 
-const ui = {
-  granularity: "Monthly",
-  quickFilter: "all",
-  computed: [],
-};
+  const ui = {
+    granularity: "Monthly",
+    quickFilter: "all",
+    computed: [],
+  };
 
-const { syncNavbar } = wireSharedShell(() => ui.computed);
+  const pageController = new AbortController();
+  const { syncNavbar } = wireSharedShell(() => ui.computed, pageController.signal);
 
-function render() {
-  syncNavbar();
-  const journal = getActiveJournal(getState());
-  const allComputed = journal.trades.map((t) =>
-    computeTradeMetrics(t, journal.ltpMap || {}, journal.ltpOverrides),
-  );
-  ui.computed = filterTrades(allComputed, { quickFilter: ui.quickFilter });
+  function render() {
+    syncNavbar();
+    const journal = getActiveJournal(getState());
+    const allComputed = journal.trades.map((t) =>
+      computeTradeMetrics(t, journal.ltpMap || {}, journal.ltpOverrides),
+    );
+    ui.computed = filterTrades(allComputed, { quickFilter: ui.quickFilter });
 
-  toolbar.setAttribute("tab", ui.granularity);
-  toolbar.setAttribute("quick-filter", ui.quickFilter);
-  toolbar.setAttribute(
-    "total-count",
-    String(allComputed.filter((t) => !t.archived).length),
-  );
+    toolbar.setAttribute("tab", ui.granularity);
+    toolbar.setAttribute("quick-filter", ui.quickFilter);
+    toolbar.setAttribute(
+      "total-count",
+      String(allComputed.filter((t) => !t.archived).length),
+    );
 
-  matrixEl.matrix = computeSummaryMatrix(
-    ui.computed,
-    journal.adjustments,
-    ui.granularity,
-  );
+    matrixEl.matrix = computeSummaryMatrix(
+      ui.computed,
+      journal.adjustments,
+      ui.granularity,
+    );
+  }
+
+  toolbar.addEventListener("tab-change", (e) => {
+    ui.granularity = e.detail.tab;
+    render();
+  });
+  toolbar.addEventListener("filter-change", (e) => {
+    ui.quickFilter = e.detail.quickFilter;
+    render();
+  });
+  document.addEventListener("open-adjustments", () => {
+    settingsPop.openAdjustments(getActiveJournal().adjustments);
+  }, { signal: pageController.signal });
+
+  const unsubscribe = subscribe(() => render());
+  render();
+
+  return () => { pageController.abort(); unsubscribe(); };
 }
-
-toolbar.addEventListener("tab-change", (e) => {
-  ui.granularity = e.detail.tab;
-  render();
-});
-toolbar.addEventListener("filter-change", (e) => {
-  ui.quickFilter = e.detail.quickFilter;
-  render();
-});
-document.addEventListener("open-adjustments", () => {
-  settingsPop.openAdjustments(getActiveJournal().adjustments);
-});
-
-subscribe(() => render());
-render();

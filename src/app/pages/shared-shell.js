@@ -29,7 +29,7 @@ import { exportJournalJSON } from "../core/journal-storage.js";
  * Attaches common navbar & modal event listeners on a page root.
  * @param {() => Array<Object>} getComputedTrades
  */
-export function wireSharedShell(getComputedTrades) {
+export function wireSharedShell(getComputedTrades, signal) {
   const navbar = document.querySelector("app-navbar");
   const tradeModal = document.querySelector("app-trade-modal");
   const detailModal = document.querySelector("app-trade-detail-modal");
@@ -53,13 +53,14 @@ export function wireSharedShell(getComputedTrades) {
     });
   };
 
-  document.addEventListener("open-new-trade", () => tradeModal?.openCreate());
-  document.addEventListener("toggle-theme", () => setTheme());
-  document.addEventListener("open-help", () => settingsPop?.openHelp());
-  document.addEventListener("open-backup", () =>
+  const listen = (type, callback) => document.addEventListener(type, callback, { signal });
+  listen("open-new-trade", () => tradeModal?.openCreate());
+  listen("toggle-theme", () => setTheme());
+  listen("open-help", () => settingsPop?.openHelp());
+  listen("open-backup", () =>
     settingsPop?.openBackup(exportJournalJSON()),
   );
-  document.addEventListener("open-ltp", () => {
+  listen("open-ltp", () => {
     const tickers = [];
     const seen = new Set();
     getComputedTrades().forEach((trade) => {
@@ -89,9 +90,9 @@ export function wireSharedShell(getComputedTrades) {
     }
     settingsPop?.openLtpImport(tickers.length);
   });
-  document.addEventListener("import-ltp", (e) => setLtpMap(e.detail.ltpMap));
+  listen("import-ltp", (e) => setLtpMap(e.detail.ltpMap));
 
-  document.addEventListener("save-trade", (e) => {
+  listen("save-trade", (e) => {
     const { mode, tradeId, payload } = e.detail;
     if (mode === "edit" && tradeId) {
       const existing = getActiveJournal().trades.find((t) => t.id === tradeId);
@@ -144,49 +145,49 @@ export function wireSharedShell(getComputedTrades) {
     }
   });
 
-  document.addEventListener("open-trade", (e) => openTradeById(e.detail.id));
-  document.addEventListener("nav-trade", (e) => {
+  listen("open-trade", (e) => openTradeById(e.detail.id));
+  listen("nav-trade", (e) => {
     const list = getComputedTrades();
     const idx = list.findIndex((t) => t.id === detailModal?.currentTradeId);
     const nextIdx = e.detail.dir === "prev" ? idx - 1 : idx + 1;
     if (nextIdx >= 0 && nextIdx < list.length) openTradeById(list[nextIdx].id);
   });
-  document.addEventListener("edit-trade", (e) => {
+  listen("edit-trade", (e) => {
     detailModal?.close();
     tradeModal?.openEdit(e.detail.trade);
   });
-  document.addEventListener("archive-trade", (e) => {
+  listen("archive-trade", (e) => {
     updateTrade(e.detail.id, { archived: e.detail.archived });
     detailModal?.close();
   });
-  document.addEventListener("add-leg", (e) => {
+  listen("add-leg", (e) => {
     addTradeLeg(e.detail.tradeId, e.detail.leg);
     openTradeById(e.detail.tradeId);
   });
-  document.addEventListener("delete-leg", (e) => {
+  listen("delete-leg", (e) => {
     deleteTradeLeg(e.detail.tradeId, e.detail.legId);
     openTradeById(e.detail.tradeId);
   });
-  document.addEventListener("add-note", (e) => {
+  listen("add-note", (e) => {
     addTradeNote(e.detail.tradeId, e.detail.text);
     openTradeById(e.detail.tradeId);
   });
 
-  document.addEventListener("columns-change", (e) =>
+  listen("columns-change", (e) =>
     setVisibleColumns(e.detail.gridKey, e.detail.columns),
   );
-  document.addEventListener("add-adjustment", (e) => addAdjustment(e.detail));
-  document.addEventListener("delete-adjustment", (e) =>
+  listen("add-adjustment", (e) => addAdjustment(e.detail));
+  listen("delete-adjustment", (e) =>
     deleteAdjustment(e.detail.id),
   );
-  document.addEventListener("import-json", (e) => {
+  listen("import-json", (e) => {
     try {
       importDatabase(e.detail.json);
     } catch (err) {
       window.alert(err.message);
     }
   });
-  document.addEventListener("reset-db", () => resetDatabase());
+  listen("reset-db", () => resetDatabase());
 
   syncNavbar();
   return { syncNavbar, openTradeById };
