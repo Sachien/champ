@@ -24,6 +24,7 @@ import {
   setLtpMap,
 } from "../core/store.js";
 import { exportJournalJSON } from "../core/journal-storage.js";
+import { todayISO } from "../core/formatters.js";
 
 /**
  * Attaches common navbar & modal event listeners on a page root.
@@ -95,6 +96,10 @@ export function wireSharedShell(getComputedTrades, signal) {
     if (mode === "edit" && tradeId) {
       const existing = getActiveJournal().trades.find((t) => t.id === tradeId);
       const nextLegs = existing ? [...existing.legs] : [];
+      const notes = [...(existing?.notes || [])];
+      if (payload.note) {
+        notes.unshift({ id: `n-${Date.now()}`, date: todayISO(), text: payload.note });
+      }
       if (nextLegs[0]) {
         nextLegs[0] = {
           ...nextLegs[0],
@@ -112,6 +117,7 @@ export function wireSharedShell(getComputedTrades, signal) {
         initialSl: payload.initialSl,
         tags: payload.tags,
         legs: nextLegs,
+        notes,
       });
     } else {
       addTrade({
@@ -123,7 +129,9 @@ export function wireSharedShell(getComputedTrades, signal) {
         initialSl: payload.initialSl,
         currentSl: payload.currentSl,
         tags: payload.tags,
-        notes: [],
+        notes: payload.note
+          ? [{ id: `n-${Date.now()}`, date: todayISO(), text: payload.note }]
+          : [],
         archived: false,
         legs: [
           {

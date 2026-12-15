@@ -25,6 +25,7 @@ class AppTradeModal extends HTMLElement {
       qty: "",
       charges: "",
       tags: "",
+      note: "",
     };
     this.render();
   }
@@ -43,6 +44,7 @@ class AppTradeModal extends HTMLElement {
       qty: firstLeg.qty || trade.quantity || "",
       charges: firstLeg.charges ?? 0,
       tags: (trade.tags || []).join(", "),
+      note: "",
     };
     this.render();
   }
@@ -88,22 +90,19 @@ class AppTradeModal extends HTMLElement {
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
-              <label class="text-xs font-medium text-gray-11">Stoploss*
-                <input name="sl" type="number" step="0.01" required value="${esc(v.sl)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
-              </label>
-              <div class="text-xs text-gray-11">Stoploss %<div data-calc="slPct" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
-              <div class="text-xs text-gray-11">New Open Risk<div data-calc="risk" class="mt-2 text-sm font-mono-num font-semibold text-red-text">—</div></div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
               <label class="text-xs font-medium text-gray-11">Quantity*
                 <input name="qty" type="number" min="1" step="1" required value="${esc(v.qty)}" placeholder="100" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
               <div class="text-xs text-gray-11">RPT<div data-calc="rpt" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
               <div class="text-xs text-gray-11">Position Size<div data-calc="size" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
-              <div class="text-xs text-gray-11">Tags
-                <input name="tags" type="text" value="${esc(v.tags)}" placeholder="Breakout, Leader" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-xs text-gray-12" />
-              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
+              <label class="text-xs font-medium text-gray-11">Stoploss*
+                <input name="sl" type="number" step="0.01" required value="${esc(v.sl)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              </label>
+              <div class="text-xs text-gray-11">Stoploss %<div data-calc="slPct" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
+              <div class="text-xs text-gray-11">New Open Risk<div data-calc="risk" class="mt-2 text-sm font-mono-num font-semibold text-red-text">—</div></div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6 items-end">
@@ -112,11 +111,20 @@ class AppTradeModal extends HTMLElement {
               </label>
               <div class="text-xs text-gray-11">Charges Calculator
                 <div class="mt-1.5 flex items-center gap-3 text-xs text-gray-12">
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" checked /> Equity</label>
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" /> Futures</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" /> Equity</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" checked /> Futures</label>
                 </div>
               </div>
             </div>
+
+            <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
+              <label class="text-xs font-medium text-gray-11">Tags
+                <input name="tags" type="text" value="${esc(v.tags)}" placeholder="Breakout, Leader" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12" />
+              </label>
+              <label class="text-xs font-medium text-gray-11">Note
+                <textarea name="note" rows="3" placeholder="Add a note about this trade" class="mt-1 w-full px-2.5 py-2 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12">${esc(v.note)}</textarea>
+              </label>
+            </section>
 
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" data-close class="h-9 px-4 rounded-md border border-gray-7 hover:bg-gray-a4 text-sm font-medium">Cancel</button>
@@ -195,6 +203,7 @@ class AppTradeModal extends HTMLElement {
         initialSl: Number(form.sl.value),
         currentSl: Number(form.sl.value),
         tags,
+        note: form.note.value.trim(),
         date: form.date.value,
         price: Number(form.price.value),
         qty: Number(form.qty.value),

@@ -11,6 +11,7 @@
  * - inline-edit-cmp: { detail: { symbol, cmp } }
  */
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "../core/columns-config.js";
+import "./app-current-sl-dialog.js";
 import {
   esc,
   formatDateDisplay,
@@ -43,6 +44,7 @@ function formatCell(row, key, mode) {
     }
     case "entry":
     case "sl":
+    case "oneR":
     case "exitPrice":
       return formatPrice(row[key]);
     case "currentSl":
@@ -222,19 +224,18 @@ class AppTradeTable extends HTMLElement {
     });
     this.querySelectorAll("[data-edit-sl]").forEach((el) => {
       el.addEventListener("click", () => {
-        const next = window.prompt(
-          "Update Current Stoploss (₹):",
-          el.dataset.val,
-        );
-        if (next !== null && !Number.isNaN(Number(next))) {
-          this.dispatchEvent(
-            new CustomEvent("inline-edit-sl", {
-              bubbles: true,
-              composed: true,
-              detail: { id: el.dataset.editSl, currentSl: Number(next) },
-            }),
-          );
-        }
+        const row = rows.find((item) => item.id === el.dataset.editSl);
+        if (!row) return;
+        const editor = document.createElement("app-current-sl-dialog");
+        editor.addEventListener("save-current-sl", (event) => {
+          this.dispatchEvent(new CustomEvent("inline-edit-sl", {
+            bubbles: true,
+            composed: true,
+            detail: event.detail,
+          }));
+        }, { once: true });
+        this.appendChild(editor);
+        editor.open(row);
       });
     });
     this.querySelectorAll("[data-edit-cmp]").forEach((el) => {

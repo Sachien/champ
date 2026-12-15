@@ -112,6 +112,7 @@ export const DEFAULT_PM_COLUMNS = [
   "openPct",
   "entry",
   "rpt",
+  "oneR",
   "sl",
   "slPct",
   "currentSl",
@@ -133,7 +134,7 @@ export const DEFAULT_PM_COLUMNS = [
  */
 export function createDefaultJournalDB() {
   return {
-    version: 2,
+    version: 3,
     activeJournalId: "journal-sachin",
     settings: {
       theme: "light",

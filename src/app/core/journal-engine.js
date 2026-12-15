@@ -93,6 +93,10 @@ export function computeTradeMetrics(
   const openRiskR = rpt > 0 ? openRisk / rpt : 0;
   const unrealisedProfit = openQty > 0 ? dir * (cmp - avgEntry) * openQty : 0;
   const unrealisedR = rpt > 0 && openQty > 0 ? unrealisedProfit / rpt : 0;
+  const oneR =
+    trade.type === "Short"
+      ? avgEntry - (initialSl - avgEntry)
+      : avgEntry + (avgEntry - initialSl);
 
   let outcome = "open";
   if (isClosed) {
@@ -112,6 +116,7 @@ export function computeTradeMetrics(
     slPct,
     positionSize: entryValue,
     rpt,
+    oneR,
     exitQty,
     openQty,
     exitPct,
@@ -151,7 +156,8 @@ export function filterTrades(trades, filterState = {}) {
   return trades.filter((t) => {
     if (!filterState.includeArchived && t.archived) return false;
     if (q) {
-      const hay = `${t.symbol} ${t.name} ${(t.tags || []).join(" ")}`.toLowerCase();
+      const hay =
+        `${t.symbol} ${t.name} ${(t.tags || []).join(" ")}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     if (tag && !(t.tags || []).includes(tag)) return false;

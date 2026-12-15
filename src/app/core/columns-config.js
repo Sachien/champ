@@ -76,6 +76,7 @@ export const PM_GRID_COLUMNS = [
   { key: "sl", label: "SL", align: "right", mono: true },
   { key: "currentSl", label: "Current SL", align: "right", mono: true },
   { key: "slPct", label: "SL %", align: "right", mono: true },
+  { key: "oneR", label: "1R", align: "right", mono: true },
   { key: "cmp", label: "CMP", align: "right", mono: true },
   { key: "changePct", label: "Change %", align: "right", mono: true },
   { key: "netProfit", label: "Net Profit", align: "right", mono: true },

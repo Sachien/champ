@@ -128,13 +128,13 @@ class AppTradeDetailModal extends HTMLElement {
             <form data-leg-form class="grid grid-cols-2 sm:grid-cols-7 gap-2 pt-2 border-t border-gray-6">
               <select name="side" class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs"><option value="EXIT">EXIT</option><option value="ENTRY">PYRAMID (ENTRY)</option></select>
               <input name="date" type="date" value="${todayISO()}" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
-              <input name="price" type="number" step="0.01" placeholder="Price" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <input name="qty" type="number" min="1" placeholder="Qty" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
+              <input name="price" type="number" step="0.01" placeholder="Price" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <input name="charges" type="number" step="0.01" placeholder="Charges" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
               <div class="text-xs text-gray-11">Charges Calculator
                 <div class="flex items-center gap-2 mt-1">
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" checked /> Equity</label>
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" /> Futures</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" /> Equity</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" checked/> Futures</label>
                 </div>
               </div>
               <button type="submit" class="h-8 px-3 rounded bg-accent-9 text-white text-xs font-medium">+ Add Leg</button>
