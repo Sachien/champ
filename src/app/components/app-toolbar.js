@@ -13,7 +13,7 @@
  * - search-change: { detail: { search } }
  * - filter-change: { detail: { quickFilter, tag } }
  * - sort-change: { detail: { column, dir } }
- * - export-click, open-settings, open-help
+ * - export-click, open-settings
  */
 import { SORTABLE_COLUMNS } from "../core/columns-config.js";
 import { esc } from "../core/formatters.js";
@@ -104,7 +104,7 @@ class AppToolbar extends HTMLElement {
             mode !== "summary"
               ? `
             <div class="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-gray-7 bg-gray-1 text-sm">
-              <span class="text-gray-11 text-xs">⇅ Sort:</span>
+              <span class="text-gray-11 text-xs">⇅</span>
               <select data-role="sort-col" class="bg-transparent text-gray-12 text-xs font-medium focus:outline-none">${sortOpts}</select>
               <button data-role="sort-dir" data-dir="${sortDir}" class="px-1.5 py-0.5 rounded bg-gray-3 text-xs font-mono text-gray-12 hover:bg-gray-4">${sortDir === "desc" ? "Desc" : "Asc"}</button>
             </div>
@@ -123,7 +123,6 @@ class AppToolbar extends HTMLElement {
           ${
             mode !== "summary"
               ? `
-            <button data-act="help" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">? Help</button>
             <button data-act="settings" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">⚙ Settings</button>
           `
               : ""
@@ -201,11 +200,6 @@ class AppToolbar extends HTMLElement {
     this.querySelector('[data-act="settings"]')?.addEventListener("click", () =>
       this.dispatchEvent(
         new CustomEvent("open-settings", { bubbles: true, composed: true }),
-      ),
-    );
-    this.querySelector('[data-act="help"]')?.addEventListener("click", () =>
-      this.dispatchEvent(
-        new CustomEvent("open-help", { bubbles: true, composed: true }),
       ),
     );
   }

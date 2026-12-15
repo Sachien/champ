@@ -128,6 +128,21 @@ body {
   user-select: none;
 }
 
+/* Tablet and mobile layout adjustments */
+@media (max-width: 1023px) {
+  .stat-content { gap: 0.5rem !important; padding: 0.1rem !important; }
+  .stat-content table { min-width: 340px; }
+  .stat-content th { line-height: 1.2; padding: 0.3rem 0.45rem; font-size: 0.68rem; }
+  .stat-content td { line-height: 1.2; padding: 0.25rem; font-size: 0.95rem; }
+}
+
+@media (max-width: 640px) {
+  .stat-content { flex-direction: column; gap: 0.1rem !important; overflow-x: auto; }
+  .stat-content table { min-width: 100%; }
+  .stat-content th { line-height: 1.15; padding: 0.25rem 0.35rem; font-size: 0.62rem; }
+  .stat-content td { line-height: 1.15; padding: 0.20rem; font-size: 0.82rem; }
+}
+
 .cj-grid tbody td {
   height: 32px;
   padding: 0 8px;

@@ -35,7 +35,8 @@ class AppStatCard extends HTMLElement {
     };
 
     this.innerHTML = `
-      <div class="flex flex-wrap lg:flex-nowrap gap-4 px-2 pb-2 overflow-x-auto">
+      <div class="stat-panel mx-2 mb-2 rounded-md border border-gray-6 bg-gray-1">
+      <div class="stat-content flex flex-wrap lg:flex-nowrap gap-4 p-2 overflow-x-auto">
         <table class="flex-1 min-w-[420px] border border-gray-6 rounded-md overflow-hidden border-collapse bg-gray-1">
           <thead>
             <tr class="bg-gray-3/80 border-b border-gray-6 text-xs font-medium text-gray-11">
@@ -69,7 +70,7 @@ class AppStatCard extends HTMLElement {
             </tr>
           </tbody>
         </table>
-      </div>
+      </div></div>
     `;
   }
 }

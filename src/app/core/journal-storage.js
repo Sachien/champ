@@ -79,6 +79,7 @@ export const STORAGE_KEY = "champion_journal_db_v1";
  */
 
 export const DEFAULT_TRADE_COLUMNS = [
+  "sno",
   "exchange",
   "type",
   "timeframe",
@@ -100,6 +101,7 @@ export const DEFAULT_TRADE_COLUMNS = [
 ];
 
 export const DEFAULT_PM_COLUMNS = [
+  "sno",
   "exchange",
   "type",
   "timeframe",

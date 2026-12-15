@@ -10,7 +10,6 @@
  * - open-new-trade: user clicked "+ Trade"
  * - toggle-theme: user clicked theme toggle icon
  * - open-backup: user clicked profile/backup icon
- * - open-help: user clicked "Need Help?"
  * - open-ltp: user clicked LTP
  */
 import { esc } from "../core/formatters.js";
@@ -19,15 +18,30 @@ const NAV_LINKS = [
   {
     key: "dashboard",
     label: "Dashboard",
-    href: "./trade.html",
+    href: "./position-manager.html",
     disabled: true,
   },
   { key: "trades", label: "Trades", href: "./trade.html" },
   { key: "positions", label: "Positions", href: "./position-manager.html" },
   { key: "summary", label: "Summary", href: "./summary.html" },
-  { key: "feed", label: "Feed", href: "./trade.html", disabled: true },
-  { key: "diary", label: "Diary", href: "./trade.html", disabled: true },
-  { key: "playbook", label: "Playbook", href: "./trade.html", disabled: true },
+  {
+    key: "feed",
+    label: "Feed",
+    href: "./position-manager.html",
+    disabled: true,
+  },
+  {
+    key: "diary",
+    label: "Diary",
+    href: "./position-manager.html",
+    disabled: true,
+  },
+  {
+    key: "playbook",
+    label: "Playbook",
+    href: "./position-manager.html",
+    disabled: true,
+  },
 ];
 
 class AppNavbar extends HTMLElement {
@@ -65,15 +79,12 @@ class AppNavbar extends HTMLElement {
       <header class="sticky top-0 z-40 border-b border-gray-6 bg-gray-1/95 backdrop-blur">
         <div class="flex h-12 items-center justify-between px-3 gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <a href="./trade.html" class="flex items-center gap-1.5 mr-1 shrink-0" title="Champion Journal">
+            <a href="./position-manager.html" class="flex items-center gap-1.5 mr-1 shrink-0" title="Champion Journal">
               <img src="./assets/images/logo.svg" alt="CJ" class="w-6 h-6 rounded" />
             </a>
             <nav class="flex items-center space-x-1 overflow-x-auto">${linksHtml}</nav>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button data-act="help" class="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border border-dashed border-gray-7 text-gray-11 hover:bg-gray-a4 hover:text-gray-12">
-              <span>Need Help?</span>
-            </button>
             <div class="hidden md:flex items-center h-8 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 gap-2 min-w-[140px] justify-between">
               <span class="truncate">${esc(journalName)}</span>
               <span class="text-xs text-gray-11">▾</span>
@@ -116,11 +127,6 @@ class AppNavbar extends HTMLElement {
     this.querySelector('[data-act="backup"]')?.addEventListener("click", () => {
       this.dispatchEvent(
         new CustomEvent("open-backup", { bubbles: true, composed: true }),
-      );
-    });
-    this.querySelector('[data-act="help"]')?.addEventListener("click", () => {
-      this.dispatchEvent(
-        new CustomEvent("open-help", { bubbles: true, composed: true }),
       );
     });
   }

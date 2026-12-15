@@ -57,7 +57,6 @@ export function wireSharedShell(getComputedTrades, signal) {
     document.addEventListener(type, callback, { signal });
   listen("open-new-trade", () => tradeModal?.openCreate());
   listen("toggle-theme", () => setTheme());
-  listen("open-help", () => settingsPop?.openHelp());
   listen("open-backup", () => settingsPop?.openBackup(exportJournalJSON()));
   listen("open-ltp", () => {
     const tickers = [];

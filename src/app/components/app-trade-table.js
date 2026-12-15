@@ -111,7 +111,11 @@ class AppTradeTable extends HTMLElement {
     const mode = this._mode || "trade";
     const rows = this._rows || [];
     const catalog = mode === "pm" ? PM_GRID_COLUMNS : TRADE_GRID_COLUMNS;
-    const cols = catalog.filter((c) => this._visibleColumns.includes(c.key));
+    const cols = catalog.filter((c) => c.key !== "sno" && this._visibleColumns.includes(c.key));
+    const showSno = this._visibleColumns.includes("sno");
+    const symbolLeft = mode === "trade"
+      ? showSno ? "left-[84px]" : "left-9"
+      : showSno ? "left-12" : "left-0";
     const showRightNet = mode === "trade";
     const maxHeightCls =
       mode === "pm" ? "h-[calc(100dvh-205px)]" : "h-[calc(100dvh-105px)]";
@@ -150,8 +154,8 @@ class AppTradeTable extends HTMLElement {
             return `
         <tr class="${rowCls}">
           ${mode === "trade" ? `<td class="cj-sticky-left left-0 w-9 text-center"><input type="checkbox" data-sel="${r.id}" ${this._selected.has(r.id) ? "checked" : ""} class="accent-[var(--gold-9)]" /></td>` : ""}
-          <td class="cj-sticky-left ${mode === "trade" ? "left-9" : "left-0"} w-12 text-right font-mono-num text-gray-11">${r.sno}</td>
-          <td class="cj-sticky-left ${mode === "trade" ? "left-[84px]" : "left-12"} min-w-[120px] font-medium">
+          ${showSno ? `<td class="cj-sticky-left ${mode === "trade" ? "left-9" : "left-0"} w-12 text-right font-mono-num text-gray-11">${r.sno}</td>` : ""}
+          <td class="cj-sticky-left ${symbolLeft} min-w-[120px] font-medium">
             <button data-open="${r.id}" class="underline hover:opacity-80 ${symCls}">${esc(r.symbol)}</button>
           </td>
           ${cells}
@@ -168,8 +172,8 @@ class AppTradeTable extends HTMLElement {
           <thead>
             <tr>
               ${mode === "trade" ? `<th class="cj-sticky-left left-0 w-9 text-center"><input type="checkbox" data-sel-all class="accent-[var(--gold-9)]" /></th>` : ""}
-              <th class="cj-sticky-left ${mode === "trade" ? "left-9" : "left-0"} w-12 text-center">#</th>
-              <th class="cj-sticky-left ${mode === "trade" ? "left-[84px]" : "left-12"} min-w-[120px] text-center">Symbol</th>
+              ${showSno ? `<th class="cj-sticky-left ${mode === "trade" ? "left-9" : "left-0"} w-12 text-center">#</th>` : ""}
+              <th class="cj-sticky-left ${symbolLeft} min-w-[120px] text-center">Symbol</th>
               ${headCols}
               ${showRightNet ? `<th class="cj-sticky-right text-right min-w-[105px]">Net Profit</th>` : ""}
             </tr>
