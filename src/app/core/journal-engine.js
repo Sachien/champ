@@ -89,7 +89,7 @@ export function computeTradeMetrics(
   const exposure = openQty * cmp;
   const rawSlDiff =
     trade.type === "Short" ? avgEntry - currentSl : currentSl - avgEntry;
-  const openRisk = openQty > 0 ? Math.min(0, rawSlDiff * openQty) : 0;
+  const openRisk = openQty > 0 ? rawSlDiff * openQty : 0;
   const openRiskR = rpt > 0 ? openRisk / rpt : 0;
   const unrealisedProfit = openQty > 0 ? dir * (cmp - avgEntry) * openQty : 0;
   const unrealisedR = rpt > 0 && openQty > 0 ? unrealisedProfit / rpt : 0;

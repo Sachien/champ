@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "dev": "python3 -m http.server 3000 --directory src",
+    "dev": "python3 scripts/dev-server.py",
     "build": "node scripts/build.mjs",
     "local-build": "npm run build && python3 -m http.server 3000 --directory dist",
     "pretty": "prettier --write \"./**/*.{js,jsx,mjs,cjs,ts,tsx,json}\"",

@@ -21,6 +21,7 @@ import {
   todayISO,
 } from "../core/formatters.js";
 import { parseLtpResponse } from "../core/market-api.js";
+import { copyText, pasteText } from "../utils/clipboard.js";
 
 class AppSettingsPopover extends HTMLElement {
   close() {
@@ -103,14 +104,43 @@ class AppSettingsPopover extends HTMLElement {
       `
       <p class="text-xs text-gray-11 mb-2">All trades, positions, tags, notes, and settings live in one JSON object in localStorage.</p>
       <textarea data-json rows="10" class="w-full p-2 rounded border border-gray-7 bg-gray-1 font-mono-num text-[11px]">${esc(jsonPayload)}</textarea>
+      <div class="flex justify-end gap-2 pt-2">
+        <button data-download class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs font-medium">Download .json</button>
+        <button data-copy-json class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Copy</button><button data-paste-json class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Paste</button>
+      </div>
+      <p data-json-status class="text-xs text-gray-11" role="status"></p>
       <div class="flex flex-wrap justify-between gap-2 pt-3">
         <button data-reset-db class="h-8 px-3 rounded border border-red-9 text-red-text hover:bg-red-3 text-xs">Reset Sample Data</button>
         <div class="flex gap-2">
-          <button data-download class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs font-medium">Download .json</button>
           <button data-import class="h-8 px-4 rounded bg-accent-9 text-white text-xs font-medium">Import JSON</button>
         </div>
       </div>
     `,
+    );
+    const jsonArea = this.querySelector("[data-json]");
+    const jsonStatus = this.querySelector("[data-json-status]");
+    this.querySelector("[data-copy-json]").addEventListener(
+      "click",
+      async () => {
+        try {
+          await copyText(jsonArea.value);
+          jsonStatus.textContent = "Copied to clipboard.";
+        } catch {
+          jsonStatus.textContent = "Clipboard access was blocked.";
+        }
+      },
+    );
+    this.querySelector("[data-paste-json]").addEventListener(
+      "click",
+      async () => {
+        try {
+          jsonArea.value = await pasteText();
+          jsonStatus.textContent = "Pasted from clipboard.";
+        } catch {
+          jsonStatus.textContent =
+            "Clipboard access was blocked; paste the JSON manually.";
+        }
+      },
     );
     this.querySelector("[data-download]").addEventListener("click", () => {
       const blob = new Blob([this.querySelector("[data-json]").value], {
@@ -155,9 +185,15 @@ class AppSettingsPopover extends HTMLElement {
       </label>
       <p data-ltp-status class="mt-1 text-xs text-gray-11" role="status"></p>
       <p data-ltp-error class="hidden mt-2 text-xs text-red-text" role="alert"></p>
-      <div class="flex justify-end gap-2 pt-3">
+      <div class="flex items-center justify-between gap-2 pt-3">
+        <div class="flex gap-2">
+          <button data-copy-ltp class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Copy</button>
+          <button data-paste-ltp class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Paste</button>
+        </div>
+        <div class="flex gap-2">
         <button data-close class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Cancel</button>
         <button data-save-ltp class="h-8 px-4 rounded bg-accent-9 text-white text-xs font-medium">Save LTP data</button>
+        </div>
       </div>
     `,
     );
@@ -166,25 +202,37 @@ class AppSettingsPopover extends HTMLElement {
     const statusElement = this.querySelector("[data-ltp-status]");
     const errorElement = this.querySelector("[data-ltp-error]");
 
-    textarea.addEventListener("click", async () => {
-      if (!navigator.clipboard?.readText) {
-        statusElement.textContent = "Clipboard access unavailable; paste the JSON manually.";
-        return;
-      }
-      try {
-        const clipboardText = await navigator.clipboard.readText();
-        if (!clipboardText.trim()) {
-          statusElement.textContent = "Clipboard is empty; paste the JSON manually.";
-          return;
+    this.querySelector("[data-paste-ltp]").addEventListener(
+      "click",
+      async () => {
+        try {
+          const clipboardText = await pasteText();
+          if (!clipboardText.trim()) {
+            statusElement.textContent =
+              "Clipboard is empty; paste the JSON manually.";
+            return;
+          }
+          textarea.value = clipboardText;
+          errorElement.textContent = "";
+          errorElement.classList.add("hidden");
+          statusElement.textContent = "Pasted from clipboard.";
+        } catch {
+          statusElement.textContent =
+            "Clipboard access was blocked; paste the JSON manually.";
         }
-        textarea.value = clipboardText;
-        errorElement.textContent = "";
-        errorElement.classList.add("hidden");
-        statusElement.textContent = "Pasted from clipboard.";
-      } catch {
-        statusElement.textContent = "Clipboard access was blocked; paste the JSON manually.";
-      }
-    });
+      },
+    );
+    this.querySelector("[data-copy-ltp]").addEventListener(
+      "click",
+      async () => {
+        try {
+          await copyText(textarea.value);
+          statusElement.textContent = "Copied to clipboard.";
+        } catch {
+          statusElement.textContent = "Clipboard access was blocked.";
+        }
+      },
+    );
     textarea.addEventListener("input", () => {
       errorElement.textContent = "";
       errorElement.classList.add("hidden");
