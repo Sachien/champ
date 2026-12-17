@@ -10,6 +10,7 @@ import "../components/app-settings-popover.js";
 import {
   getState,
   getActiveJournal,
+  setActiveJournal,
   setTheme,
   addTrade,
   updateTrade,
@@ -40,7 +41,8 @@ export function wireSharedShell(getComputedTrades, signal) {
     const st = getState();
     const j = getActiveJournal(st);
     if (!navbar) return;
-    navbar.setAttribute("journal-name", j.name);
+    navbar.journals = st.journals;
+    navbar.setAttribute("journal-id", j.id);
     navbar.setAttribute("theme", st.settings?.theme || "light");
   };
 
@@ -58,6 +60,7 @@ export function wireSharedShell(getComputedTrades, signal) {
     document.addEventListener(type, callback, { signal });
   listen("open-new-trade", () => tradeModal?.openCreate());
   listen("toggle-theme", () => setTheme());
+  listen("journal-change", (e) => setActiveJournal(e.detail.journalId));
   listen("open-backup", () => settingsPop?.openBackup(exportJournalJSON()));
   listen("open-ltp", () => {
     const tickers = [];
@@ -98,7 +101,11 @@ export function wireSharedShell(getComputedTrades, signal) {
       const nextLegs = existing ? [...existing.legs] : [];
       const notes = [...(existing?.notes || [])];
       if (payload.note) {
-        notes.unshift({ id: `n-${Date.now()}`, date: todayISO(), text: payload.note });
+        notes.unshift({
+          id: `n-${Date.now()}`,
+          date: todayISO(),
+          text: payload.note,
+        });
       }
       if (nextLegs[0]) {
         nextLegs[0] = {

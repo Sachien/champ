@@ -46,10 +46,15 @@ const NAV_LINKS = [
 
 class AppNavbar extends HTMLElement {
   static get observedAttributes() {
-    return ["active", "journal-name", "theme"];
+    return ["active", "journal-id", "theme"];
   }
 
   connectedCallback() {
+    this.render();
+  }
+
+  set journals(value) {
+    this._journals = value || [];
     this.render();
   }
 
@@ -59,7 +64,8 @@ class AppNavbar extends HTMLElement {
 
   render() {
     const active = this.getAttribute("active") || "trades";
-    const journalName = this.getAttribute("journal-name") || "Sachin";
+    const journals = this._journals || [];
+    const activeJournalId = this.getAttribute("journal-id") || "";
     const isDark = this.getAttribute("theme") === "dark";
 
     const linksHtml = NAV_LINKS.map((item) => {
@@ -85,10 +91,9 @@ class AppNavbar extends HTMLElement {
             <nav class="flex items-center space-x-1 overflow-x-auto">${linksHtml}</nav>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <div class="hidden md:flex items-center h-8 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 gap-2 min-w-[140px] justify-between">
-              <span class="truncate">${esc(journalName)}</span>
-              <span class="text-xs text-gray-11">▾</span>
-            </div>
+            <select data-journal class="h-8 max-w-40 px-2 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12" aria-label="Select journal">
+              ${journals.map((j) => `<option value="${esc(j.id)}" ${j.id === activeJournalId ? "selected" : ""}>${esc(j.name)}</option>`).join("")}
+            </select>
             <button data-act="new-trade" title="Add New Trade" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
               <span>+ Trade</span>
             </button>
@@ -114,6 +119,13 @@ class AppNavbar extends HTMLElement {
         );
       },
     );
+    this.querySelector("[data-journal]")?.addEventListener("change", (event) => {
+      this.dispatchEvent(new CustomEvent("journal-change", {
+        bubbles: true,
+        composed: true,
+        detail: { journalId: event.target.value },
+      }));
+    });
     this.querySelector('[data-act="ltp"]')?.addEventListener("click", () => {
       this.dispatchEvent(
         new CustomEvent("open-ltp", { bubbles: true, composed: true }),
