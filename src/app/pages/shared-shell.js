@@ -83,9 +83,9 @@ export function wireSharedShell(getComputedTrades, signal) {
         params.set(`tickers[${index}][exchange]`, ticker.exchange);
         params.set(`tickers[${index}][symbol]`, ticker.symbol);
       });
-      params.set("_data", "routes/_protected.market.ltps");
+      params.set("_routes", "routes/_protected.market.ltps");
       window.open(
-        `https://championjournal.com/market/ltps?${params}`,
+        `https://championjournal.com/market/ltps.data?${params}`,
         "_blank",
         "noopener",
       );

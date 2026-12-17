@@ -27,6 +27,49 @@ export function parseLtpResponse(jsonString) {
   } catch {
     throw new Error("Paste a valid JSON LTP response");
   }
+  if (Array.isArray(data) && !Array.isArray(data.ltps)) {
+    const date = data.find(
+      (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value),
+    );
+    const exchangeIndex = data.findIndex((value) => value === "exchange");
+    const exchange = exchangeIndex >= 0 ? data[exchangeIndex + 1] : "NSE";
+    const symbolIndices = data.flatMap((value, index) =>
+      value === "symbol" && typeof data[index + 1] === "string"
+        ? [index + 1]
+        : [],
+    );
+    // Compact server payloads may omit repeated field names; symbols appear after their quote values.
+    const candidates = [
+      ...symbolIndices,
+      ...data.flatMap((value, index) =>
+        typeof value === "string" &&
+        /^[A-Z][A-Z0-9._&-]+$/.test(value) &&
+        value !== exchange &&
+        !["NSE", "NFO", "BSE", "symbol"].includes(value)
+          ? [index]
+          : [],
+      ),
+    ].filter((index, position, all) => all.indexOf(index) === position);
+
+    const quotes = {};
+    for (const index of candidates) {
+      const symbol = data[index];
+      const numbers = data
+        .slice(0, index)
+        .filter((value) => typeof value === "number");
+      const ltp = numbers.at(-2);
+      if (
+        !Number.isFinite(ltp) ||
+        ltp <= 0 ||
+        !date ||
+        typeof exchange !== "string"
+      )
+        continue;
+      quotes[`${exchange}:${symbol}`] = { symbol, exchange, ltp, date };
+    }
+    if (Object.keys(quotes).length) return quotes;
+    throw new Error("LTP response must contain a non-empty ltps array");
+  }
   if (!Array.isArray(data?.ltps) || data.ltps.length === 0) {
     throw new Error("LTP response must contain a non-empty ltps array");
   }
