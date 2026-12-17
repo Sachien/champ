@@ -1,6 +1,9 @@
 import { MOCK_TRADES, MOCK_LTP_MAP } from "./mock-data.js";
 
-export const STORAGE_KEY = "champion_journal_db_v1";
+const version = 3;
+const keyPrefix = "champion_journal_db_v";
+export const STORAGE_KEY = `${keyPrefix}${version}`;
+export const BACKUP_STORAGE_KEY = `${STORAGE_KEY}_backups`;
 
 /**
  * @typedef {Object} TradeLeg
@@ -73,6 +76,7 @@ export const STORAGE_KEY = "champion_journal_db_v1";
 /**
  * @typedef {Object} JournalDatabase
  * @property {number} version
+ * @property {string} lastSavedAt
  * @property {string} activeJournalId
  * @property {JournalSettings} settings
  * @property {JournalAccount[]} journals
@@ -190,20 +194,18 @@ export function createDefaultJournalDB() {
  */
 export function loadJournalDB() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const fresh = createDefaultJournalDB();
-      saveJournalDB(fresh);
-      return fresh;
+    let raw = null;
+    for (let storedVersion = version; storedVersion >= 1; storedVersion--) {
+      raw = localStorage.getItem(`${keyPrefix}${storedVersion}`);
+      if (raw) break;
     }
-    const parsed = JSON.parse(raw);
-    if (
-      !parsed ||
-      !Array.isArray(parsed.journals) ||
-      parsed.journals.length === 0
-    ) {
-      return createDefaultJournalDB();
+
+    let parsed = JSON.parse(raw);
+    if (!parsed?.journals?.length) {
+      parsed = createDefaultJournalDB();
+      saveJournalDB(parsed);
     }
+
     return parsed;
   } catch {
     return createDefaultJournalDB();
@@ -215,7 +217,34 @@ export function loadJournalDB() {
  * @param {JournalDatabase} db
  */
 export function saveJournalDB(db) {
+  db.lastSavedAt = new Date().toISOString();
+  saveBackup();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+/** Keeps up to ten prior JSON snapshots, one per saved calendar date. */
+export function saveBackup() {
+  try {
+    const backupJSON =
+      JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEY)) || [];
+    const lastBackupDB = backupJSON?.[backupJSON.length - 1] || null;
+    const lastBackupDate = lastBackupDB?.lastSavedAt?.slice(0, 10);
+    const currentDB = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const currentDate = currentDB?.lastSavedAt?.slice(0, 10);
+    if (
+      !currentDate ||
+      (lastBackupDate && currentDate && lastBackupDate >= currentDate)
+    )
+      return;
+
+    backupJSON.push(currentDB);
+    localStorage.setItem(
+      BACKUP_STORAGE_KEY,
+      JSON.stringify(backupJSON.slice(-10)),
+    );
+  } catch {
+    // Ignore invalid snapshots and allow the primary save to continue.
+  }
 }
 
 /**
