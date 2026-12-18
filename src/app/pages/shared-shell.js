@@ -29,6 +29,8 @@ import {
   exportBackupsJSON,
 } from "../core/journal-storage.js";
 import { todayISO } from "../core/formatters.js";
+import { saveFirebaseJournal } from "../core/firebase.js";
+import { showNotification } from "../utils/notifications.js";
 
 /**
  * Attaches common navbar & modal event listeners on a page root.
@@ -62,6 +64,14 @@ export function wireSharedShell(getComputedTrades, signal) {
   const listen = (type, callback) =>
     document.addEventListener(type, callback, { signal });
   listen("open-new-trade", () => tradeModal?.openCreate());
+  listen("firebase-save", async () => {
+    try {
+      await saveFirebaseJournal(getState());
+      showNotification("Journal saved to Firebase.", "success");
+    } catch (err) {
+      showNotification(`Firebase save failed: ${err.message}`, "error");
+    }
+  });
   listen("toggle-theme", () => setTheme());
   listen("journal-change", (e) => setActiveJournal(e.detail.journalId));
   listen("open-backup", () =>
@@ -196,7 +206,7 @@ export function wireSharedShell(getComputedTrades, signal) {
     try {
       importDatabase(e.detail.json);
     } catch (err) {
-      window.alert(err.message);
+      showNotification(err.message, "error");
     }
   });
   listen("reset-db", () => resetDatabase());

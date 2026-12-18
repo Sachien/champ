@@ -22,16 +22,19 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - `src/assets/styles/theme.css` — Light/dark Radix Sand & Gold CSS tokens (`--sand-*`, `--gold-*`, `--green-*`, `--red-*`, `--blue-*`, `--orange-*`) + dense grid styles (`.cj-grid`).
 - `src/assets/styles/tailwind-config.js` — Maps CSS custom properties into Tailwind `gray-*`, `accent-*`, `green-*`, `red-*`, `blue-*`, `orange-*`.
 - `src/app/core/` — Data, storage, market fetchers, and calculations (no DOM access).
+- `src/app/core/firebase.js` — Firebase SDK loading, Google auth, and explicit Realtime Database reads/writes.
 - `src/app/core/journal-defaults.js` — Seed database and default visible-column sets.
 - `src/app/components/` — Native Web Components (`<app-*>`) and focused view/format helpers. Components may own transient UI state; persistent journal data belongs in the store.
 - `src/app/pages/` — Route and page controllers. `app.js` owns routing and applies the selected theme to the document; `shared-shell.js` wires shared page events.
+- `src/app/utils/notifications.js` — Themed toast notifications shared by page controllers.
 
 ### Non-Negotiable Rules
 
 1. **Zero Custom Backend**: Trade metrics, P&L, R-multiples, open risk, and exposure run in `src/app/core/journal-engine.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
 2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v3`). Up to ten daily snapshots are retained separately under `champion_journal_db_v3_backups`.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
-4. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
+4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes happen only from the navbar Save action and require an authenticated user plus Firebase write permission.
+5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
 
 ---
 
@@ -124,6 +127,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
   - `parseLtpResponse(jsonString)` -> quote map keyed by `exchange:symbol`, with `{ symbol, exchange, ltp, date }`; response `close` becomes `ltp`.
   - `fetchLTPs(symbols, exchange='NSE')` -> `Promise<{ ltps: [{ symbol, exchange, ltp, prevClose, changePct, updatedAt }] }>`
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
+- **`src/app/core/firebase.js`**: `fetchFirebaseJournal()`, `saveFirebaseJournal(database)`, `signInToFirebase()`, `signOutFromFirebase()`, `watchFirebaseAuth(listener)`. Reads the configured Realtime Database root; writes are explicit and require a signed-in user.
 - **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
   - CMP prefers a manual override, then an exchange-qualified quote, then a symbol-keyed page quote, and finally average entry. Setting an override to `0` deletes it.
@@ -140,6 +144,9 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - In the Trades page, CSV export includes all `TRADE_GRID_COLUMNS`, even hidden columns, plus the pinned Symbol and Net Profit columns. Exported values use table-style number/date formatting and reflect the currently filtered rows.
 - In the trade table, clicking 1R copies its displayed value. Clicking Current SL copies its displayed value; double-clicking Current SL opens the editor.
 - Navbar page links are desktop navigation and a mobile-only left dropdown. The gear menu contains journal selection, theme switching, and JSON/backup actions.
+- The navbar has a Firebase Save action before + Trade. Firebase sign-in and sign-out are in the gear menu. A full-screen loader remains visible until the initial Firebase auth state resolves and, for a signed-in user, until the remote journal is imported locally.
+- The signed-in Firebase user loads the database JSON from Realtime Database `/`; this replaces the current local database. Cloud writes are manual through Save. Firebase success/error/login status uses bottom-right notifications; these use theme green/red/orange colors, close after three seconds by default, and accept timeout `0` to remain until dismissed.
+- An initially signed-out session shows a persistent **Login failed.** notification after auth resolves; sign-in failures use the same persistent notification. Signing out later does not show that login error.
 - Download DB saves the current database JSON. Download backups saves all retained snapshots as a JSON array. Both filenames include the download date and time.
 - Trade detail leg entry/exit charges use the Equity/Futures calculator. An EXIT cannot exceed the remaining open quantity.
 - Position Manager includes RPT and column settings show each column's description, falling back to its label when no separate description is defined.
@@ -156,7 +163,7 @@ See `README.md` for the GitHub-facing project overview, local setup, production 
 
 | Tag                        | File                        | Attributes / Props                                                                                           | Custom Events                                                                                               |
 | :------------------------- | :-------------------------- | :----------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-id`, `theme`; Prop: `.journals = Array<Object>`                                    | `open-new-trade`, `journal-change`, `toggle-theme`, `open-backup`, `open-ltp`                               |
+| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-id`, `theme`, `firebase-user`; Prop: `.journals = Array<Object>`                    | `open-new-trade`, `journal-change`, `toggle-theme`, `open-backup`, `open-ltp`, `firebase-save`, `firebase-login`, `firebase-logout` |
 | `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`                                                | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help` |
 | `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                                               | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`                                       |
 | `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                                  | —                                                                                                           |
@@ -164,3 +171,5 @@ See `README.md` for the GitHub-facing project overview, local setup, production 
 | `<app-trade-modal>`        | `app-trade-modal.js`        | Methods: `openCreate()`, `openEdit(trade)`                                                                   | `save-trade`                                                                                                |
 | `<app-trade-detail-modal>` | `app-trade-detail-modal.js` | Method: `open(trade, { hasPrev, hasNext })`                                                                  | `nav-trade`, `edit-trade`, `archive-trade`, `add-leg`, `delete-leg`, `add-note`                             |
 | `<app-settings-popover>`   | `app-settings-popover.js`   | Methods: `openColumns(...)`, `openBackup(...)`, `openAdjustments(...)`, `openLtpImport(count)`, `openHelp()` | `columns-change`, `import-json`, `import-ltp`, `reset-db`, `add-adjustment`, `delete-adjustment`            |
+
+`showNotification(message, type = "warning", timeout = 3000)` from `src/app/utils/notifications.js` displays a themed notification. Supported types are `success`, `error`, and `warning`; use timeout `0` to keep it open until the user dismisses it.

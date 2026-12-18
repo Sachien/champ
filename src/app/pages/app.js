@@ -2,7 +2,14 @@ import "../components/app-navbar.js";
 import "../components/app-trade-modal.js";
 import "../components/app-trade-detail-modal.js";
 import "../components/app-settings-popover.js";
-import { getState, subscribe } from "../core/store.js";
+import { getState, subscribe, importDatabase } from "../core/store.js";
+import {
+  fetchFirebaseJournal,
+  signInToFirebase,
+  signOutFromFirebase,
+  watchFirebaseAuth,
+} from "../core/firebase.js";
+import { showNotification } from "../utils/notifications.js";
 
 function applyTheme(state) {
   const root = document.documentElement;
@@ -45,8 +52,68 @@ const routes = {
 
 const navbar = document.querySelector("app-navbar");
 const main = document.querySelector("#app-main");
+const loader = document.querySelector("#app-loader");
+const loaderMessage = loader?.querySelector("[data-loader-message]");
 let unmount = null;
 let routeVersion = 0;
+let initialAuthResolved = false;
+
+function setLoading(visible, message = "Checking Firebase login…") {
+  if (!loader) return;
+  loader.hidden = !visible;
+  loaderMessage.textContent = message;
+}
+
+async function fetchAndSaveJournal() {
+  setLoading(true, "Loading journal from Firebase…");
+  try {
+    const database = await fetchFirebaseJournal();
+    if (!database?.journals?.length) {
+      throw new Error("Firebase returned an invalid journal database.");
+    }
+    importDatabase(JSON.stringify(database));
+    showNotification("Data fetched and saved successfully.", "success");
+  } catch (error) {
+    console.error("Firebase journal load failed:", error);
+    showNotification(`Data fetch failed: ${error.message}`, "error");
+  } finally {
+    setLoading(false);
+  }
+}
+
+watchFirebaseAuth(async (user) => {
+  const isInitialAuthResolution = !initialAuthResolved;
+  initialAuthResolved = true;
+  navbar?.setAttribute("firebase-user", user?.email || "");
+  if (user) await fetchAndSaveJournal();
+  else {
+    setLoading(false);
+    if (isInitialAuthResolution) showNotification("Login failed.", "error", 0);
+  }
+}).catch((error) => {
+  console.error("Firebase auth unavailable:", error);
+  setLoading(false);
+  showNotification("Login failed.", "error", 0);
+});
+
+document.addEventListener("firebase-login", async () => {
+  setLoading(true, "Signing in to Firebase…");
+  try {
+    await signInToFirebase();
+  } catch (error) {
+    console.error("Firebase login failed:", error);
+    setLoading(false);
+    showNotification("Login failed.", "error", 0);
+  }
+});
+document.addEventListener("firebase-logout", async () => {
+  try {
+    await signOutFromFirebase();
+    showNotification("Successfully signed out.", "success");
+  } catch (error) {
+    showNotification(`Sign out failed: ${error.message}`, "error");
+  }
+});
 
 function currentRoute() {
   const requested = new URLSearchParams(window.location.search).get("route");

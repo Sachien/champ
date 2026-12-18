@@ -38,7 +38,7 @@ class AppNavbar extends HTMLElement {
   }
 
   static get observedAttributes() {
-    return ["active", "journal-id", "theme"];
+    return ["active", "journal-id", "theme", "firebase-user"];
   }
 
   connectedCallback() {
@@ -66,6 +66,7 @@ class AppNavbar extends HTMLElement {
     const journals = this._journals || [];
     const activeJournalId = this.getAttribute("journal-id") || "";
     const isDark = this.getAttribute("theme") === "dark";
+    const firebaseUser = this.getAttribute("firebase-user") || "";
 
     const linksHtml = NAV_LINKS.map((item) => {
       const isActive = item.key === active;
@@ -96,6 +97,7 @@ class AppNavbar extends HTMLElement {
             <nav class="hidden md:flex items-center space-x-1 overflow-x-auto">${linksHtml}</nav>
           </div>
           <div class="flex items-center gap-2 shrink-0">
+            <button data-act="firebase-save" title="Save journal to Firebase" class="inline-flex items-center h-8 px-2.5 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">Save</button>
             <button data-act="new-trade" title="Add New Trade" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
               <span>+ Trade</span>
             </button>
@@ -112,6 +114,8 @@ class AppNavbar extends HTMLElement {
                 <button data-act="theme" class="mt-2 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
                   <span aria-hidden="true">${isDark ? "☀" : "☾"}</span>${isDark ? "Light theme" : "Dark theme"}
                 </button>
+                <div class="px-2 py-1 text-[11px] text-gray-11">${firebaseUser ? `Signed in: ${esc(firebaseUser)}` : "Not signed in to Firebase"}</div>
+                <button data-act="firebase-auth" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">${firebaseUser ? "Sign out of Firebase" : "Sign in with Google"}</button>
                 <button data-act="backup" title="Journal JSON Backup & Data Manager" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
                   <span aria-hidden="true">▤</span>JSON / Backup
                 </button>
@@ -130,6 +134,12 @@ class AppNavbar extends HTMLElement {
         );
       },
     );
+    this.querySelector('[data-act="firebase-save"]')?.addEventListener("click", () => {
+      this.dispatchEvent(new CustomEvent("firebase-save", { bubbles: true, composed: true }));
+    });
+    this.querySelector('[data-act="firebase-auth"]')?.addEventListener("click", () => {
+      this.dispatchEvent(new CustomEvent(firebaseUser ? "firebase-logout" : "firebase-login", { bubbles: true, composed: true }));
+    });
     this.querySelector("[data-journal]")?.addEventListener("change", (event) => {
       this.dispatchEvent(new CustomEvent("journal-change", {
         bubbles: true,

@@ -10,6 +10,12 @@
   <script src="./assets/styles/tailwind-config.js"></script>
 </head>
 <body class="min-h-[100dvh] bg-gray-1 text-gray-12 font-sans flex flex-col">
+  <div id="app-loader" class="app-loader" role="status" aria-live="polite">
+    <div class="app-loader-card">
+      <span class="app-loader-spinner" aria-hidden="true"></span>
+      <span data-loader-message>Checking Firebase login…</span>
+    </div>
+  </div>
   <app-navbar></app-navbar>
   <main id="app-main" class="flex-1 flex flex-col px-2 min-h-0"></main>
   <app-trade-modal></app-trade-modal>

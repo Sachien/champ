@@ -182,6 +182,99 @@ body {
 .cj-pnl-neg { color: var(--red-text); }
 .cj-pnl-neutral { color: var(--sand-12); }
 
+.app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--sand-1) 88%, transparent);
+}
+.app-loader[hidden] { display: none; }
+.app-loader-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--sand-6);
+  border-radius: 0.75rem;
+  background: var(--sand-1);
+  color: var(--sand-12);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 12%);
+  font-size: 0.9rem;
+}
+.app-loader-spinner {
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 2px solid var(--sand-6);
+  border-top-color: var(--gold-9);
+  border-radius: 50%;
+  animation: app-loader-spin 0.75s linear infinite;
+}
+@keyframes app-loader-spin { to { transform: rotate(360deg); } }
+
+.app-notifications {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.625rem;
+  width: min(25rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.app-notification {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid;
+  border-radius: 0.625rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  pointer-events: auto;
+  animation: app-notification-enter 160ms ease-out;
+}
+.app-notification-success {
+  color: var(--green-text);
+  background: var(--green-3);
+  border-color: var(--green-9);
+}
+.app-notification-error {
+  color: var(--red-text);
+  background: var(--red-3);
+  border-color: var(--red-9);
+}
+.app-notification-warning {
+  color: var(--gold-12);
+  background: var(--orange-3);
+  border-color: var(--orange-9);
+}
+.app-notification-message { overflow-wrap: anywhere; }
+.app-notification-close {
+  flex: none;
+  margin: -0.25rem -0.375rem 0 0;
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  border-radius: 0.25rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.app-notification-close:hover { background: rgb(127 127 127 / 14%); }
+@keyframes app-notification-enter {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Thin scrollbars */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--sand-2); }

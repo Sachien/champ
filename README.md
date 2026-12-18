@@ -10,6 +10,7 @@ A client-side trading journal for recording trades, tracking open positions, and
 - **Multiple journals:** Keep separate trades and settings for each journal and switch between them from the navbar settings menu.
 - **Customizable tables:** Choose which columns appear on Trades and Position Manager. CSV export includes all Trades columns, including hidden columns.
 - **Themes:** Switch between light and dark themes.
+- **Firebase journal sync:** Sign in with Google to load the shared Firebase journal into local storage. Use **Save** in the navbar to write the current journal back to Firebase on demand.
 - **Market quotes:** Import a quote JSON snapshot to use its `close` value as LTP. Position Manager can also request quote data through the app's market API module; when no API is configured, it uses deterministic mock quotes.
 - **Backup and restore:** Download the current database, download the saved backup snapshots as a JSON array, or import a database JSON file.
 - **Responsive navigation:** Page navigation moves into a menu on mobile screens.
@@ -42,7 +43,7 @@ The optimized static site is written to `dist/`. To build and serve that output 
 npm run local-build
 ```
 
-Tailwind CSS is loaded through its Play CDN, so the page needs network access to load Tailwind's runtime stylesheet and utilities.
+Tailwind CSS and the Firebase SDK are loaded from their CDNs, so the page needs network access for styling and Firebase sign-in, reads, and writes.
 
 ## Pages
 
@@ -55,7 +56,11 @@ Tailwind CSS is loaded through its Play CDN, so the page needs network access to
 
 ## Data, privacy, and backups
 
-All journal records and calculations stay in the browser. The current database is stored as one JSON object under the local storage key `champion_journal_db_v3`. The database contains journals, trades and legs, tags, notes, adjustments, table settings, LTP overrides, and imported LTP snapshots. There is no account sign-in or cloud synchronization.
+The app stores the current journal as one JSON object under `champion_journal_db_v3` in browser local storage. The database contains journals, trades and legs, tags, notes, adjustments, table settings, LTP overrides, and imported LTP snapshots. Calculations remain client-side.
+
+Google sign-in connects to the configured Firebase Realtime Database. When auth resolves to a signed-in user, the app reads the JSON at `/` and imports it into local storage, replacing that browser's current journal. The database is publicly readable under the current Firebase rules. The navbar **Save** button writes the current local database back to `/` only when clicked; Firebase rules must authorize the signed-in user to write. Sign out does not delete local or Firebase data. Treat the shared Firebase journal as cloud data, not as browser-only private storage.
+
+At startup, a full-screen loader remains visible while Firebase resolves the auth state and, when signed in, until the remote journal has been saved locally. Login, load, and save results appear in themed notifications at the bottom right. Notifications close after three seconds unless configured to remain open until dismissed.
 
 The app keeps up to ten automatic database snapshots in local storage, with at most one snapshot per calendar date. Snapshots are created during saves and contain the previously saved database state. They remain in the same browser storage as the current database, so export backups periodically if you need an independent copy.
 
@@ -81,9 +86,9 @@ src/
   index.html, trade.html, position-manager.html, summary.html
   app/
     components/     Native custom elements and UI components
-    core/           Storage, state, market data, and calculation logic
+    core/           Storage, state, Firebase, market data, and calculation logic
     pages/          Page controllers and shared navbar wiring
-    utils/          Shared date, trade, and clipboard helpers
+    utils/          Shared date, trade, clipboard, and notification helpers
   assets/
     images/         Static images
     styles/         Theme tokens and Tailwind CDN configuration
