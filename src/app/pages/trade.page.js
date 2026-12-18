@@ -12,7 +12,14 @@ import {
 } from "../core/journal-engine.js";
 import { DEFAULT_TRADE_COLUMNS } from "../core/journal-storage.js";
 import { TRADE_GRID_COLUMNS } from "../core/columns-config.js";
-import { todayISO } from "../core/formatters.js";
+import {
+  formatDateDisplay,
+  formatINR,
+  formatPct,
+  formatPrice,
+  formatR,
+  todayISO,
+} from "../core/formatters.js";
 
 export function mountPage() {
   const toolbar = document.querySelector("app-toolbar");
@@ -33,38 +40,57 @@ export function mountPage() {
     pageController.signal,
   );
 
-  function exportVisibleCsv(rows) {
-    const headers = [
-      "SNo",
-      "Symbol",
-      "Exchange",
-      "Type",
-      "Timeframe",
-      "Date",
-      "Quantity",
-      "Entry",
-      "SL",
-      "ExitPrice",
-      "NetProfit",
-      "RR",
+  function exportTradesCsv(rows) {
+    const columns = [
+      { key: "sno", label: "SNo" },
+      { key: "symbol", label: "Symbol" },
+      ...TRADE_GRID_COLUMNS.filter((column) => column.key !== "sno"),
+      { key: "netProfit", label: "Net Profit" },
     ];
+    const csvValue = (value) => {
+      const text = Array.isArray(value)
+        ? value.join("; ")
+        : String(value ?? "");
+      return `"${text.replaceAll('"', '""')}"`;
+    };
+    const formatExportValue = (row, key) => {
+      const value = row[key];
+      switch (key) {
+        case "sno":
+        case "quantity":
+        case "days":
+          return formatINR(value, 0);
+        case "entry":
+        case "sl":
+        case "exitPrice":
+          return formatPrice(value);
+        case "slPct":
+        case "exitPct":
+          return formatPct(value, 1);
+        case "tradeGainPct":
+          return formatPct(value, 2);
+        case "positionSize":
+        case "rpt":
+        case "charges":
+        case "netProfit":
+          return formatINR(value, 0);
+        case "rr":
+          return formatR(value);
+        case "date":
+        case "latestExitDate":
+          return formatDateDisplay(value);
+        case "tags":
+          return value?.length ? value.join("; ") : "—";
+        default:
+          return value ?? "—";
+      }
+    };
     const lines = [
-      headers.join(","),
-      ...rows.map((r) =>
-        [
-          r.sno,
-          r.symbol,
-          r.exchange,
-          r.type,
-          r.timeframe,
-          r.date,
-          r.quantity,
-          r.entry.toFixed(2),
-          r.sl,
-          r.exitPrice ?? "",
-          r.netProfit.toFixed(2),
-          r.rr?.toFixed(2) ?? "",
-        ].join(","),
+      columns.map((column) => csvValue(column.label)).join(","),
+      ...rows.map((row) =>
+        columns
+          .map((column) => csvValue(formatExportValue(row, column.key)))
+          .join(","),
       ),
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/csv" });
@@ -72,6 +98,7 @@ export function mountPage() {
     a.href = URL.createObjectURL(blob);
     a.download = `champion-trades-${todayISO()}.csv`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
   }
 
   function render() {
@@ -117,7 +144,7 @@ export function mountPage() {
     ui.sortRules = [e.detail];
     render();
   });
-  toolbar.addEventListener("export-click", () => exportVisibleCsv(ui.computed));
+  toolbar.addEventListener("export-click", () => exportTradesCsv(ui.computed));
   toolbar.addEventListener("open-settings", () => {
     const st = getState();
     settingsPop.openColumns({
