@@ -31,7 +31,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ### Non-Negotiable Rules
 
 1. **Zero Custom Backend**: Trade metrics, P&L, R-multiples, open risk, and exposure run in `src/app/core/journal-engine.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
-2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v3`). Up to ten daily snapshots are retained separately under `champion_journal_db_v3_backups`.
+2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v3`). The latest 25 valid save snapshots are retained under `champion_journal_db_v3_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes happen only from the navbar Save action and require an authenticated user plus Firebase write permission.
 5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
@@ -148,6 +148,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - The signed-in Firebase user loads the database JSON from Realtime Database `/`; this replaces the current local database. Cloud writes are manual through Save. Firebase success/error/login status uses bottom-right notifications; these use theme green/red/orange colors, close after three seconds by default, and accept timeout `0` to remain until dismissed.
 - An initially signed-out session shows a persistent **Login failed.** notification after auth resolves; sign-in failures use the same persistent notification. Signing out later does not show that login error.
 - Download DB saves the current database JSON. Download backups saves all retained snapshots as a JSON array. Both filenames include the download date and time.
+- The JSON/Backup dialog lists saved snapshots by `lastSavedAt`; selecting one fills the editor only. Import remains an explicit action. The dialog has no Copy or Paste buttons.
 - Trade detail leg entry/exit charges use the Equity/Futures calculator. An EXIT cannot exceed the remaining open quantity.
 - Position Manager includes RPT and column settings show each column's description, falling back to its label when no separate description is defined.
 

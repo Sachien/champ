@@ -62,12 +62,13 @@ Google sign-in connects to the configured Firebase Realtime Database. When auth 
 
 At startup, a full-screen loader remains visible while Firebase resolves the auth state and, when signed in, until the remote journal has been saved locally. Login, load, and save results appear in themed notifications at the bottom right. Notifications close after three seconds unless configured to remain open until dismissed.
 
-The app keeps up to ten automatic database snapshots in local storage, with at most one snapshot per calendar date. Snapshots are created during saves and contain the previously saved database state. They remain in the same browser storage as the current database, so export backups periodically if you need an independent copy.
+The app keeps the 25 most recent valid database snapshots in local storage. Each `saveJournalDB` call writes the current database immediately. The first backup call runs immediately; backup calls made within the next second are skipped. Snapshots remain in the same browser storage as the current database, so export backups periodically if you need an independent copy.
 
 From the navbar's gear menu, open the JSON/Backup dialog:
 
 - **Download DB** saves the current database as JSON.
 - **Download backups** saves the saved snapshots as a JSON array.
+- **Saved backups** can be selected by save time to place that snapshot in the editor; importing it still requires the **Import JSON** action.
 - **Import JSON** replaces the current database with the imported database.
 - **Reset Sample Data** replaces the current database with the seeded sample journal.
 

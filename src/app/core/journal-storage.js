@@ -9,6 +9,15 @@ const version = 3;
 const keyPrefix = "champion_journal_db_v";
 export const STORAGE_KEY = `${keyPrefix}${version}`;
 export const BACKUP_STORAGE_KEY = `${STORAGE_KEY}_backups`;
+let backupCooldownTimer = null;
+
+function saveBackupThrottled() {
+  if (backupCooldownTimer !== null) return;
+  saveBackup();
+  backupCooldownTimer = setTimeout(() => {
+    backupCooldownTimer = null;
+  }, 1000);
+}
 
 /**
  * @typedef {Object} TradeLeg
@@ -117,29 +126,27 @@ export function loadJournalDB() {
  */
 export function saveJournalDB(db) {
   db.lastSavedAt = new Date().toISOString();
-  saveBackup();
+  saveBackupThrottled();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
 
-/** Keeps up to ten prior JSON snapshots, one per saved calendar date. */
+/** Keeps the 25 most recent valid databases saved through saveJournalDB(). */
 export function saveBackup() {
   try {
-    const backupJSON =
-      JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEY)) || [];
-    const lastBackupDB = backupJSON?.[backupJSON.length - 1] || null;
-    const lastBackupDate = lastBackupDB?.lastSavedAt?.slice(0, 10);
     const currentDB = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    const currentDate = currentDB?.lastSavedAt?.slice(0, 10);
     if (
-      !currentDate ||
-      (lastBackupDate && currentDate && lastBackupDate >= currentDate)
+      !currentDB ||
+      typeof currentDB !== "object" ||
+      !Array.isArray(currentDB.journals)
     )
       return;
 
-    backupJSON.push(currentDB);
+    const stored = JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEY) || "[]");
+    const backups = Array.isArray(stored) ? stored : [];
+    backups.push(structuredClone(currentDB));
     localStorage.setItem(
       BACKUP_STORAGE_KEY,
-      JSON.stringify(backupJSON.slice(-10)),
+      JSON.stringify(backups.slice(-25)),
     );
   } catch {
     // Ignore invalid snapshots and allow the primary save to continue.
