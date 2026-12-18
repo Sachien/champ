@@ -75,9 +75,13 @@ export function computeTradeMetrics(
   const importedQuote = ltpMap[`${trade.exchange}:${trade.symbol}`];
   const quote = importedQuote ||
     ltpMap[trade.symbol] || { ltp: avgEntry, prevClose: avgEntry };
-  const cmp = Number(
-    ltpOverrides[trade.symbol] ?? importedQuote?.ltp ?? quote.ltp ?? avgEntry,
-  );
+  const cmpSource =
+    ltpOverrides[trade.symbol] !== undefined
+      ? "override"
+      : importedQuote
+        ? "importedQuote"
+        : "avgEntry";
+  const cmp = Number(ltpOverrides[trade.symbol] ?? quote.ltp);
   const changePct =
     trade.type === "Short"
       ? cmp > 0
@@ -130,6 +134,7 @@ export function computeTradeMetrics(
     charges,
     netProfit,
     cmp,
+    cmpSource,
     changePct,
     exposure,
     openRisk,

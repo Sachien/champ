@@ -128,7 +128,6 @@ export function clearMarketCache() {
  */
 export async function fetchLTPs(symbols, exchange = "NSE") {
   const unique = [...new Set((symbols || []).filter(Boolean))];
-  const now = new Date().toISOString();
 
   if (marketApiBaseUrl && unique.length > 0) {
     try {
@@ -146,25 +145,5 @@ export async function fetchLTPs(symbols, exchange = "NSE") {
     }
   }
 
-  const ltps = unique.map((symbol) => {
-    const key = `${exchange}:${symbol}`;
-    if (ltpCache.has(key)) return ltpCache.get(key);
-    const ltp = 1000;
-    const prevClose = 995;
-    const changePct = prevClose
-      ? Number((((ltp - prevClose) / prevClose) * 100).toFixed(2))
-      : 0;
-    const quote = {
-      symbol,
-      exchange,
-      ltp,
-      prevClose,
-      changePct,
-      updatedAt: now,
-    };
-    ltpCache.set(key, quote);
-    return quote;
-  });
-
-  return { ltps };
+  return { ltps: [] };
 }

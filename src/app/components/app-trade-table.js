@@ -52,7 +52,7 @@ function formatCell(row, key, mode) {
     case "currentSl":
       return `<button data-edit-sl="${row.id}" data-copy-value="${formatPrice(row.currentSl)}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Click to copy Current SL; double-click to edit">${formatPrice(row.currentSl)}</button>`;
     case "cmp":
-      return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" class="underline decoration-dotted hover:text-accent-11" title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
+      return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" class="underline decoration-dotted hover:text-accent-11"${row.cmpSource === "avgEntry" ? ' style="background-color:#c7c7c7"' : row.cmpSource === "override" ? ' style="background-color:#ffff00"' : ""} title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
     case "slPct":
     case "exitPct":
     case "openPct":
