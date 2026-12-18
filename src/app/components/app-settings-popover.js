@@ -98,14 +98,15 @@ class AppSettingsPopover extends HTMLElement {
     });
   }
 
-  openBackup(jsonPayload) {
+  openBackup(jsonPayload, backupPayload = null) {
     this.wrapModal(
       "Single-JSON Journal Backup & Restore",
       `
       <p class="text-xs text-gray-11 mb-2">All trades, positions, tags, notes, and settings live in one JSON object in localStorage.</p>
       <textarea data-json rows="10" class="w-full p-2 rounded border border-gray-7 bg-gray-1 font-mono-num text-[11px]">${esc(jsonPayload)}</textarea>
       <div class="flex justify-end gap-2 pt-2">
-        <button data-download class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs font-medium">Download .json</button>
+        <button data-download class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs font-medium">Download DB</button>
+        <button data-download-backups ${backupPayload ? "" : "disabled"} class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs font-medium disabled:opacity-50">Download backups</button>
         <button data-copy-json class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Copy</button><button data-paste-json class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs">Paste</button>
       </div>
       <p data-json-status class="text-xs text-gray-11" role="status"></p>
@@ -142,14 +143,24 @@ class AppSettingsPopover extends HTMLElement {
         }
       },
     );
-    this.querySelector("[data-download]").addEventListener("click", () => {
-      const blob = new Blob([this.querySelector("[data-json]").value], {
+    const downloadDB = (json, label) => {
+      const blob = new Blob([json], {
         type: "application/json",
       });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `champion-journal-${todayISO()}.json`;
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+      a.download = `champion-journal-${label}-${timestamp}.json`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 0);
+    };
+    this.querySelector("[data-download]").addEventListener("click", () => {
+      downloadDB(jsonArea.value, "db");
+    });
+    this.querySelector("[data-download-backups]").addEventListener("click", () => {
+      if (backupPayload) {
+        downloadDB(backupPayload, "backups");
+      }
     });
     this.querySelector("[data-import]").addEventListener("click", () => {
       this.dispatchEvent(

@@ -255,6 +255,18 @@ export function exportJournalJSON() {
   return JSON.stringify(loadJournalDB(), null, 2);
 }
 
+/** Returns all saved backups as a formatted JSON array, or null when none exist. */
+export function exportBackupsJSON() {
+  try {
+    const backups = JSON.parse(localStorage.getItem(BACKUP_STORAGE_KEY) || "[]");
+    return Array.isArray(backups) && backups.length
+      ? JSON.stringify(backups, null, 2)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Validates and imports a unified JSON journal payload into localStorage.
  * @param {string} jsonString

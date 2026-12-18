@@ -24,7 +24,10 @@ import {
   resetDatabase,
   setLtpMap,
 } from "../core/store.js";
-import { exportJournalJSON } from "../core/journal-storage.js";
+import {
+  exportJournalJSON,
+  exportBackupsJSON,
+} from "../core/journal-storage.js";
 import { todayISO } from "../core/formatters.js";
 
 /**
@@ -61,7 +64,9 @@ export function wireSharedShell(getComputedTrades, signal) {
   listen("open-new-trade", () => tradeModal?.openCreate());
   listen("toggle-theme", () => setTheme());
   listen("journal-change", (e) => setActiveJournal(e.detail.journalId));
-  listen("open-backup", () => settingsPop?.openBackup(exportJournalJSON()));
+  listen("open-backup", () =>
+    settingsPop?.openBackup(exportJournalJSON(), exportBackupsJSON()),
+  );
   listen("open-ltp", () => {
     const tickers = [];
     const seen = new Set();
