@@ -12,6 +12,7 @@
  */
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "../core/columns-config.js";
 import "./app-current-sl-dialog.js";
+import { copyText } from "../utils/clipboard.js";
 import {
   esc,
   formatDateDisplay,
@@ -44,11 +45,12 @@ function formatCell(row, key, mode) {
     }
     case "entry":
     case "sl":
-    case "oneR":
     case "exitPrice":
       return formatPrice(row[key]);
+    case "oneR":
+      return `<button data-copy-value="${formatPrice(row.oneR)}" class="underline decoration-dotted hover:text-accent-11" title="Copy 1R">${formatPrice(row.oneR)}</button>`;
     case "currentSl":
-      return `<button data-edit-sl="${row.id}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Edit Current Stoploss">${formatPrice(row.currentSl)}</button>`;
+      return `<button data-edit-sl="${row.id}" data-copy-value="${formatPrice(row.currentSl)}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Click to copy Current SL; double-click to edit">${formatPrice(row.currentSl)}</button>`;
     case "cmp":
       return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" class="underline decoration-dotted hover:text-accent-11" title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
     case "slPct":
@@ -113,11 +115,18 @@ class AppTradeTable extends HTMLElement {
     const mode = this._mode || "trade";
     const rows = this._rows || [];
     const catalog = mode === "pm" ? PM_GRID_COLUMNS : TRADE_GRID_COLUMNS;
-    const cols = catalog.filter((c) => c.key !== "sno" && this._visibleColumns.includes(c.key));
+    const cols = catalog.filter(
+      (c) => c.key !== "sno" && this._visibleColumns.includes(c.key),
+    );
     const showSno = this._visibleColumns.includes("sno");
-    const symbolLeft = mode === "trade"
-      ? showSno ? "left-[84px]" : "left-9"
-      : showSno ? "left-12" : "left-0";
+    const symbolLeft =
+      mode === "trade"
+        ? showSno
+          ? "left-[84px]"
+          : "left-9"
+        : showSno
+          ? "left-12"
+          : "left-0";
     const showRightNet = mode === "trade";
     const maxHeightCls =
       mode === "pm" ? "h-[calc(100dvh-205px)]" : "h-[calc(100dvh-105px)]";
@@ -222,18 +231,35 @@ class AppTradeTable extends HTMLElement {
         );
       });
     });
+    this.querySelectorAll("[data-copy-value]").forEach((el) => {
+      el.addEventListener("click", async (event) => {
+        if (el.hasAttribute("data-edit-sl") && event.detail > 1) return;
+        try {
+          await copyText(el.dataset.copyValue);
+          el.title = "Copied";
+        } catch (error) {
+          console.error("Could not copy value", error);
+        }
+      });
+    });
     this.querySelectorAll("[data-edit-sl]").forEach((el) => {
-      el.addEventListener("click", () => {
+      el.addEventListener("dblclick", () => {
         const row = rows.find((item) => item.id === el.dataset.editSl);
         if (!row) return;
         const editor = document.createElement("app-current-sl-dialog");
-        editor.addEventListener("save-current-sl", (event) => {
-          this.dispatchEvent(new CustomEvent("inline-edit-sl", {
-            bubbles: true,
-            composed: true,
-            detail: event.detail,
-          }));
-        }, { once: true });
+        editor.addEventListener(
+          "save-current-sl",
+          (event) => {
+            this.dispatchEvent(
+              new CustomEvent("inline-edit-sl", {
+                bubbles: true,
+                composed: true,
+                detail: event.detail,
+              }),
+            );
+          },
+          { once: true },
+        );
         this.appendChild(editor);
         editor.open(row);
       });
