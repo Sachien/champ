@@ -28,7 +28,33 @@ function pnlCls(v) {
   return "cj-pnl-neutral";
 }
 
-function formatCell(row, key, mode) {
+function cellBackground(row, key, mode) {
+  if (
+    key === "tradingDays" &&
+    mode === "pm" &&
+    row.tradingDays >= 5 &&
+    row.openPct === 100
+  )
+    return "var(--orange-4)";
+  if (key === "cmp") {
+    if (row.cmpSource === "avgEntry") return "var(--gold-7)";
+    if (row.cmpSource === "override") return "var(--orange-4)";
+  }
+  if (
+    key === "openRiskR" &&
+    mode === "pm" &&
+    row.unrealisedR > 1 &&
+    row.openRisk < 0
+  )
+    return "var(--orange-4)";
+  if (key === "unrealisedR" && mode === "pm") {
+    if (row.unrealisedR >= 4 && row.openPct === 100) return "var(--green-4)";
+    if (row.unrealisedR <= -1) return "var(--red-4)";
+  }
+  return null;
+}
+
+function formatCell(row, key) {
   switch (key) {
     case "date":
     case "latestExitDate":
@@ -37,12 +63,8 @@ function formatCell(row, key, mode) {
     case "openQty":
     case "days":
       return formatINR(row[key], 0);
-    case "tradingDays": {
-      const value = formatINR(row[key], 0);
-      return mode === "pm" && row.tradingDays >= 5 && row.openPct === 100
-        ? `<span style="background-color:#ffff00">${value}</span>`
-        : value;
-    }
+    case "tradingDays":
+      return formatINR(row[key], 0);
     case "entry":
     case "sl":
     case "exitPrice":
@@ -52,7 +74,7 @@ function formatCell(row, key, mode) {
     case "currentSl":
       return `<button data-edit-sl="${row.id}" data-copy-value="${formatPrice(row.currentSl)}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Click to copy Current SL; double-click to edit">${formatPrice(row.currentSl)}</button>`;
     case "cmp":
-      return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" class="underline decoration-dotted hover:text-accent-11"${row.cmpSource === "avgEntry" ? ' style="background-color:#c7c7c7"' : row.cmpSource === "override" ? ' style="background-color:#ffff00"' : ""} title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
+      return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" class="underline decoration-dotted hover:text-accent-11" title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
     case "slPct":
     case "exitPct":
     case "openPct":
@@ -72,15 +94,15 @@ function formatCell(row, key, mode) {
     case "netProfit":
       return `<span class="${pnlCls(row[key])}">${formatINR(row[key], 0)}</span>`;
     case "rr":
-    case "openRiskR":
+      if (row[key] === null) return "—";
+      return `<span class="${pnlCls(row[key])}">${formatR(row[key])}</span>`;
+    case "openRiskR": {
+      if (row[key] === null) return "—";
+      return `<span class="${pnlCls(row[key])}">${formatR(row[key])}</span>`;
+    }
     case "unrealisedR": {
       if (row[key] === null) return "—";
-      const highlightOpenRisk =
-        mode === "pm" &&
-        key === "openRiskR" &&
-        row.unrealisedR > 1 &&
-        row.openRisk < 0;
-      return `<span class="${pnlCls(row[key])}"${highlightOpenRisk ? ' style="background-color:#ffff00"' : ""}>${formatR(row[key])}</span>`;
+      return `<span class="${pnlCls(row[key])}">${formatR(row[key])}</span>`;
     }
     case "tags":
       return (
@@ -158,7 +180,8 @@ class AppTradeTable extends HTMLElement {
                       ? "text-center"
                       : "text-left";
                 const mono = c.mono ? "font-mono-num" : "";
-                return `<td class="${align} ${mono}">${formatCell(r, c.key, mode)}</td>`;
+                const backgroundColor = cellBackground(r, c.key, mode);
+                return `<td class="${align} ${mono}"${backgroundColor ? ` style="background-color:${backgroundColor}"` : ""}>${formatCell(r, c.key, mode)}</td>`;
               })
               .join("");
 
