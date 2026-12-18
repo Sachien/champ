@@ -16,19 +16,8 @@ import { todayISO } from "./formatters.js";
 let state = loadJournalDB();
 const listeners = new Set();
 
-function applyThemeClass(theme) {
-  const root = document.documentElement;
-  root.classList.remove("light", "dark", "light-theme", "dark-theme");
-  root.classList.add(
-    ...(theme === "dark" ? ["dark", "dark-theme"] : ["light", "light-theme"]),
-  );
-}
-
-applyThemeClass(state.settings?.theme || "light");
-
 function notify() {
   saveJournalDB(state);
-  applyThemeClass(state.settings?.theme || "light");
   listeners.forEach((fn) => fn(state));
 }
 

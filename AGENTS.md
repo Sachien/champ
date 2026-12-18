@@ -10,7 +10,9 @@ Zero build step required for local development. From the repository root, run:
 npm run dev
 ```
 
-This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000`.
+This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000`. Python 3 is required by `scripts/dev-server.py`.
+
+For the production bundle, run `npm ci && npm run build`; output is written to `dist/`. `npm run local-build` builds and serves that output on port 3000. GitHub Pages builds with Node.js 22 using `.github/workflows/static.yml`.
 
 ---
 
@@ -19,16 +21,17 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 - `src/index.html`, `src/trade.html`, `src/position-manager.html`, `src/summary.html` — Multi-page HTML entrypoints.
 - `src/assets/styles/theme.css` — Light/dark Radix Sand & Gold CSS tokens (`--sand-*`, `--gold-*`, `--green-*`, `--red-*`, `--blue-*`, `--orange-*`) + dense grid styles (`.cj-grid`).
 - `src/assets/styles/tailwind-config.js` — Maps CSS custom properties into Tailwind `gray-*`, `accent-*`, `green-*`, `red-*`, `blue-*`, `orange-*`.
-- `src/app/core/` — Pure data, storage, market fetchers, and calculation logic (zero DOM code).
-- `src/app/components/` — Stateless Native Web Components (`<app-*>`) using Custom Elements API.
-- `src/app/pages/` — Page controllers (`shared-shell.js`, `trade.page.js`, `position-manager.page.js`, `summary.page.js`).
+- `src/app/core/` — Data, storage, market fetchers, and calculations (no DOM access).
+- `src/app/core/journal-defaults.js` — Seed database and default visible-column sets.
+- `src/app/components/` — Native Web Components (`<app-*>`) and focused view/format helpers. Components may own transient UI state; persistent journal data belongs in the store.
+- `src/app/pages/` — Route and page controllers. `app.js` owns routing and applies the selected theme to the document; `shared-shell.js` wires shared page events.
 
 ### Non-Negotiable Rules
 
-1. **Zero Custom Backend**: All P&L, R-multiples, win rates, open risk, exposure, and summary analytics run in `src/app/core/journal-engine.js`.
-2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v1`).
+1. **Zero Custom Backend**: Trade metrics, P&L, R-multiples, open risk, and exposure run in `src/app/core/journal-engine.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
+2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v3`). Up to ten daily snapshots are retained separately under `champion_journal_db_v3_backups`.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
-4. **File Size Cap**: Keep every `.js` and `.html` file concise (under 150–200 lines).
+4. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
 
 ---
 
@@ -37,6 +40,7 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 ```json
 {
   "version": 3,
+  "lastSavedAt": "2026-12-18T12:00:00.000Z",
   "activeJournalId": "journal-sachin",
   "settings": {
     "theme": "light",
@@ -107,6 +111,7 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 
 - `loadJournalDB()` / `saveJournalDB(db)`
 - `exportJournalJSON()` -> `string`
+- `exportBackupsJSON()` -> formatted JSON array of all saved snapshots, or `null`
 - `importJournalJSON(jsonString)` -> `JournalDatabase`
 - `resetJournalDB()` -> `JournalDatabase`
 
@@ -119,9 +124,9 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
   - `parseLtpResponse(jsonString)` -> quote map keyed by `exchange:symbol`, with `{ symbol, exchange, ltp, date }`; response `close` becomes `ltp`.
   - `fetchLTPs(symbols, exchange='NSE')` -> `Promise<{ ltps: [{ symbol, exchange, ltp, prevClose, changePct, updatedAt }] }>`
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
-- **`src/app/core/journal-engine.js`** (and `summary-engine.js`):
+- **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
-  - CMP prefers a manual override, then the saved exchange-qualified quote, then the page quote map, and finally average entry. Setting an override to `0` deletes it.
+  - CMP prefers a manual override, then an exchange-qualified quote, then a symbol-keyed page quote, and finally average entry. Setting an override to `0` deletes it.
   - Change % is based on average entry and CMP: Long = `(CMP - avgEntry) / avgEntry * 100`; Short = `(avgEntry - CMP) / CMP * 100`. It does not use `prevClose`.
   - `filterTrades(trades, { search, quickFilter, tag, includeArchived })`
   - `sortTrades(trades, [{ column, dir }])`
@@ -131,21 +136,27 @@ This serves `src/` over HTTP (required for ES modules) at `http://localhost:3000
 ### Current UI Behavior
 
 - Trades and Positions have sortable columns; Date ascending is the default. Positions sorts its open, unarchived trades. The Summary page uses its period tabs instead.
-- In Positions, Trading Days is highlighted when `tradingDays >= 5` and `openPct === 100`. Open Risk R is highlighted when `unrealisedR > 1` and `openRisk < 0`.
+- In Positions, the Trading Days cell is highlighted when `tradingDays >= 5` and `openPct === 100`. The Open Risk R cell is highlighted when `unrealisedR > 1` and `openRisk < 0`. URM is green when `unrealisedR >= 4` and `openPct === 100`, and red when `unrealisedR <= -1`. Highlights are applied to `<td>` cells using theme CSS variables.
+- In the Trades page, CSV export includes all `TRADE_GRID_COLUMNS`, even hidden columns, plus the pinned Symbol and Net Profit columns. Exported values use table-style number/date formatting and reflect the currently filtered rows.
+- In the trade table, clicking 1R copies its displayed value. Clicking Current SL copies its displayed value; double-clicking Current SL opens the editor.
+- Navbar page links are desktop navigation and a mobile-only left dropdown. The gear menu contains journal selection, theme switching, and JSON/backup actions.
+- Download DB saves the current database JSON. Download backups saves all retained snapshots as a JSON array. Both filenames include the download date and time.
 - Trade detail leg entry/exit charges use the Equity/Futures calculator. An EXIT cannot exceed the remaining open quantity.
 - Position Manager includes RPT and column settings show each column's description, falling back to its label when no separate description is defined.
 
 ### LTP Import Flow
 
-The navbar LTP button builds a market quote URL from the current page's open positions and opens it in a new tab. Paste that tab's JSON response into the LTP import dialog to save `close` as `ltp` and retain the quote `date` in the active journal's `ltpMap`. Each import replaces the previous snapshot, removing older quotes and symbols no longer present. The saved map is consumed by the Trades, Positions, and Summary pages.
+The navbar LTP button builds a market quote URL from the current page's open positions and opens it in a new tab. Paste that tab's JSON response into the LTP import dialog to save `close` as `ltp` and retain the quote `date` in the active journal's `ltpMap`. Each import replaces the previous snapshot, removing older quotes and symbols no longer present. The saved map is consumed by the Trades, Positions, and Summary pages. Without an external market API configured, `fetchLTPs()` uses deterministic mock quotes; these are placeholders, not live market prices.
 
 ---
 
 ## 5. `<app-*>` Web Component Registry
 
+See `README.md` for the GitHub-facing project overview, local setup, production build, data privacy, and deployment instructions. This handoff guide records implementation details and current behavior.
+
 | Tag                        | File                        | Attributes / Props                                                                                           | Custom Events                                                                                               |
 | :------------------------- | :-------------------------- | :----------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-name`, `theme`                                                                     | `open-new-trade`, `toggle-theme`, `open-backup`, `open-help`, `open-ltp`                                    |
+| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-id`, `theme`; Prop: `.journals = Array<Object>`                                    | `open-new-trade`, `journal-change`, `toggle-theme`, `open-backup`, `open-ltp`                               |
 | `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`                                                | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help` |
 | `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                                               | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`                                       |
 | `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                                  | —                                                                                                           |

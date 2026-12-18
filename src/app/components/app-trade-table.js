@@ -13,112 +13,12 @@
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "../core/columns-config.js";
 import "./app-current-sl-dialog.js";
 import { copyText } from "../utils/clipboard.js";
+import { esc, formatINR } from "../core/formatters.js";
 import {
-  esc,
-  formatDateDisplay,
-  formatINR,
-  formatPct,
-  formatPrice,
-  formatR,
-} from "../core/formatters.js";
-
-function pnlCls(v) {
-  if (v > 0) return "cj-pnl-pos";
-  if (v < 0) return "cj-pnl-neg";
-  return "cj-pnl-neutral";
-}
-
-function cellBackground(row, key, mode) {
-  if (
-    key === "tradingDays" &&
-    mode === "pm" &&
-    row.tradingDays >= 5 &&
-    row.openPct === 100
-  )
-    return "var(--orange-4)";
-  if (key === "cmp") {
-    if (row.cmpSource === "avgEntry") return "var(--gold-7)";
-    if (row.cmpSource === "override") return "var(--orange-4)";
-  }
-  if (
-    key === "openRiskR" &&
-    mode === "pm" &&
-    row.unrealisedR > 1 &&
-    row.openRisk < 0
-  )
-    return "var(--orange-4)";
-  if (key === "unrealisedR" && mode === "pm") {
-    if (row.unrealisedR >= 4 && row.openPct === 100) return "var(--green-4)";
-    if (row.unrealisedR <= -1) return "var(--red-4)";
-  }
-  return null;
-}
-
-function formatCell(row, key) {
-  switch (key) {
-    case "date":
-    case "latestExitDate":
-      return formatDateDisplay(row[key]);
-    case "quantity":
-    case "openQty":
-    case "days":
-      return formatINR(row[key], 0);
-    case "tradingDays":
-      return formatINR(row[key], 0);
-    case "entry":
-    case "sl":
-    case "exitPrice":
-      return formatPrice(row[key]);
-    case "oneR":
-      return `<button data-copy-value="${formatPrice(row.oneR)}" class="underline decoration-dotted hover:text-accent-11" title="Copy 1R">${formatPrice(row.oneR)}</button>`;
-    case "currentSl":
-      return `<button data-edit-sl="${row.id}" data-copy-value="${formatPrice(row.currentSl)}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Click to copy Current SL; double-click to edit">${formatPrice(row.currentSl)}</button>`;
-    case "cmp":
-      return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" class="underline decoration-dotted hover:text-accent-11" title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
-    case "slPct":
-    case "exitPct":
-    case "openPct":
-      return formatPct(row[key], 1);
-    case "tradeGainPct":
-    case "changePct": {
-      if (row[key] === null) return "—";
-      return `<span class="${pnlCls(row[key])}">${formatPct(row[key], 2)}</span>`;
-    }
-    case "positionSize":
-    case "rpt":
-    case "charges":
-    case "exposure":
-      return formatINR(row[key], 0);
-    case "openRisk":
-    case "unrealisedProfit":
-    case "netProfit":
-      return `<span class="${pnlCls(row[key])}">${formatINR(row[key], 0)}</span>`;
-    case "rr":
-      if (row[key] === null) return "—";
-      return `<span class="${pnlCls(row[key])}">${formatR(row[key])}</span>`;
-    case "openRiskR": {
-      if (row[key] === null) return "—";
-      return `<span class="${pnlCls(row[key])}">${formatR(row[key])}</span>`;
-    }
-    case "unrealisedR": {
-      if (row[key] === null) return "—";
-      return `<span class="${pnlCls(row[key])}">${formatR(row[key])}</span>`;
-    }
-    case "tags":
-      return (
-        (row.tags || [])
-          .map(
-            (t) =>
-              `<span class="inline-block px-1.5 py-0.2 rounded bg-gray-3 text-[11px] mr-1">${esc(t)}</span>`,
-          )
-          .join("") || "—"
-      );
-    case "recentNote":
-      return `<span class="inline-block max-w-[180px] truncate text-gray-11">${esc(row.recentNote || "—")}</span>`;
-    default:
-      return esc(row[key] ?? "—");
-  }
-}
+  cellBackground,
+  formatTableCell,
+  pnlCls,
+} from "./trade-table-format.js";
 
 class AppTradeTable extends HTMLElement {
   constructor() {
@@ -181,7 +81,7 @@ class AppTradeTable extends HTMLElement {
                       : "text-left";
                 const mono = c.mono ? "font-mono-num" : "";
                 const backgroundColor = cellBackground(r, c.key, mode);
-                return `<td class="${align} ${mono}"${backgroundColor ? ` style="background-color:${backgroundColor}"` : ""}>${formatCell(r, c.key, mode)}</td>`;
+                return `<td class="${align} ${mono}"${backgroundColor ? ` style="background-color:${backgroundColor}"` : ""}>${formatTableCell(r, c.key)}</td>`;
               })
               .join("");
 

@@ -14,13 +14,13 @@
  */
 import {
   esc,
-  formatDateDisplay,
   formatINR,
   formatPrice,
   formatR,
   todayISO,
 } from "../core/formatters.js";
 import { calculateBrokerage } from "../utils/trades.js";
+import { renderLegRows, renderTradeNotes } from "./trade-detail-rows.js";
 
 class AppTradeDetailModal extends HTMLElement {
   open(trade, nav = { hasPrev: false, hasNext: false }) {
@@ -48,46 +48,8 @@ class AppTradeDetailModal extends HTMLElement {
           ? "cj-pnl-neg"
           : "text-gray-12";
 
-    const legsHtml = (t.legs || [])
-      .map((l, index) => {
-        const sideBadge =
-          l.side === "ENTRY"
-            ? '<span class="px-1.5 py-0.5 rounded bg-blue-3 text-blue-9 text-[11px] font-semibold">ENTRY</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-orange-3 text-orange-9 text-[11px] font-semibold">EXIT</span>';
-        const dir = t.type === "Short" ? -1 : 1;
-        const legPnl =
-          l.side === "EXIT"
-            ? dir * (l.price - t.entry) * l.qty - l.charges
-            : -l.charges;
-        const legR = l.side === "EXIT" && t.rpt ? legPnl / t.rpt : null;
-        return `
-        <tr class="border-b border-gray-6 text-xs">
-          <td class="py-1.5 px-2">${sideBadge}</td>
-          <td class="py-1.5 px-2 font-mono-num">${formatDateDisplay(l.date)}</td>
-          <td class="py-1.5 px-2 text-right font-mono-num">${formatPrice(l.price)}</td>
-          <td class="py-1.5 px-2 text-right font-mono-num">${formatINR(l.qty)}</td>
-          <td class="py-1.5 px-2 text-right font-mono-num">${formatINR(l.charges)}</td>
-          <td class="py-1.5 px-2 text-right font-mono-num ${legPnl >= 0 ? "cj-pnl-pos" : "cj-pnl-neg"}">${formatINR(legPnl)}</td>
-          <td class="py-1.5 px-2 text-right font-mono-num">${legR !== null ? formatR(legR) : "—"}</td>
-          <td class="py-1.5 px-2 text-right">
-            ${index > 0 ? `<button data-del-leg="${l.id}" class="text-red-text hover:underline">Delete</button>` : "—"}
-          </td>
-        </tr>
-      `;
-      })
-      .join("");
-
-    const notesHtml =
-      (t.notes || [])
-        .map(
-          (n) => `
-      <div class="p-2.5 rounded border border-gray-6 bg-gray-1 text-xs">
-        <div class="text-[11px] text-gray-11 font-mono-num mb-1">${formatDateDisplay(n.date)}</div>
-        <div class="text-gray-12">${esc(n.text)}</div>
-      </div>
-    `,
-        )
-        .join("") || '<div class="text-xs text-gray-11">No notes yet.</div>';
+    const legsHtml = renderLegRows(t);
+    const notesHtml = renderTradeNotes(t);
 
     this.innerHTML = `
       <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3" data-backdrop>

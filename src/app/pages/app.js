@@ -2,6 +2,20 @@ import "../components/app-navbar.js";
 import "../components/app-trade-modal.js";
 import "../components/app-trade-detail-modal.js";
 import "../components/app-settings-popover.js";
+import { getState, subscribe } from "../core/store.js";
+
+function applyTheme(state) {
+  const root = document.documentElement;
+  root.classList.remove("light", "dark", "light-theme", "dark-theme");
+  root.classList.add(
+    ...(state.settings?.theme === "dark"
+      ? ["dark", "dark-theme"]
+      : ["light", "light-theme"]),
+  );
+}
+
+applyTheme(getState());
+subscribe(applyTheme);
 
 const routes = {
   "/trade.html": {
