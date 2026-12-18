@@ -15,42 +15,41 @@
 import { esc } from "../core/formatters.js";
 
 const NAV_LINKS = [
-  {
-    key: "dashboard",
-    label: "Dashboard",
-    href: "./position-manager.html",
-    disabled: true,
-  },
   { key: "trades", label: "Trades", href: "./trade.html" },
   { key: "positions", label: "Positions", href: "./position-manager.html" },
   { key: "summary", label: "Summary", href: "./summary.html" },
-  {
-    key: "feed",
-    label: "Feed",
-    href: "./position-manager.html",
-    disabled: true,
-  },
-  {
-    key: "diary",
-    label: "Diary",
-    href: "./position-manager.html",
-    disabled: true,
-  },
-  {
-    key: "playbook",
-    label: "Playbook",
-    href: "./position-manager.html",
-    disabled: true,
-  },
 ];
 
 class AppNavbar extends HTMLElement {
+  constructor() {
+    super();
+    this.handleOutsideClick = (event) => {
+      this.querySelectorAll("[data-nav-menu], [data-settings-menu]").forEach((menu) => {
+        if (!menu.contains(event.target)) menu.open = false;
+      });
+    };
+    this.handleEscape = (event) => {
+      if (event.key === "Escape") {
+        this.querySelectorAll("[data-nav-menu], [data-settings-menu]").forEach((menu) => {
+          menu.open = false;
+        });
+      }
+    };
+  }
+
   static get observedAttributes() {
     return ["active", "journal-id", "theme"];
   }
 
   connectedCallback() {
+    document.addEventListener("click", this.handleOutsideClick);
+    document.addEventListener("keydown", this.handleEscape);
     this.render();
+  }
+
+  disconnectedCallback() {
+    document.removeEventListener("click", this.handleOutsideClick);
+    document.removeEventListener("keydown", this.handleEscape);
   }
 
   set journals(value) {
@@ -72,40 +71,52 @@ class AppNavbar extends HTMLElement {
       const isActive = item.key === active;
       const cls = isActive
         ? "bg-gray-4 text-gray-12 font-medium"
-        : item.disabled
-          ? "text-gray-11/70 hover:bg-gray-a4 hover:text-gray-12"
-          : "text-gray-11 hover:bg-gray-a4 hover:text-gray-12";
-      const title = item.disabled
-        ? 'title="Placeholder section (focus: Trades, Positions, Summary)"'
-        : "";
-      return `<a href="${item.href}" ${title} class="px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors ${cls}">${item.label}</a>`;
+        : "text-gray-11 hover:bg-gray-a4 hover:text-gray-12";
+      return `<a href="${item.href}" class="px-2.5 py-1.5 rounded-md text-sm font-medium transition-colors ${cls}">${item.label}</a>`;
+    }).join("");
+    const mobileLinksHtml = NAV_LINKS.map((item) => {
+      const isActive = item.key === active;
+      const cls = isActive
+        ? "bg-gray-4 text-gray-12 font-medium"
+        : "text-gray-11 hover:bg-gray-a4 hover:text-gray-12";
+      return `<a href="${item.href}" class="block rounded-md px-3 py-2 text-sm ${cls}">${item.label}</a>`;
     }).join("");
 
     this.innerHTML = `
       <header class="sticky top-0 z-40 border-b border-gray-6 bg-gray-1/95 backdrop-blur">
         <div class="flex h-12 items-center justify-between px-3 gap-2">
           <div class="flex items-center gap-2 min-w-0">
+            <details data-nav-menu class="relative shrink-0 md:hidden">
+              <summary aria-label="Page navigation" title="Pages" class="flex list-none cursor-pointer items-center justify-center w-8 h-8 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-gray-12 text-lg">☰</summary>
+              <nav class="absolute left-0 top-10 z-50 w-48 rounded-md border border-gray-6 bg-gray-1 p-1 shadow-lg">${mobileLinksHtml}</nav>
+            </details>
             <a href="./position-manager.html" class="flex items-center gap-1.5 mr-1 shrink-0" title="Champion Journal">
               <img src="./assets/images/logo.svg" alt="CJ" class="w-6 h-6 rounded" />
             </a>
-            <nav class="flex items-center space-x-1 overflow-x-auto">${linksHtml}</nav>
+            <nav class="hidden md:flex items-center space-x-1 overflow-x-auto">${linksHtml}</nav>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <select data-journal class="h-8 max-w-40 px-2 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12" aria-label="Select journal">
-              ${journals.map((j) => `<option value="${esc(j.id)}" ${j.id === activeJournalId ? "selected" : ""}>${esc(j.name)}</option>`).join("")}
-            </select>
             <button data-act="new-trade" title="Add New Trade" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
               <span>+ Trade</span>
             </button>
             <button data-act="ltp" title="Import LTP data" class="inline-flex items-center justify-center h-8 px-2.5 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
               LTP
             </button>
-            <button data-act="theme" title="Toggle theme" class="inline-flex items-center justify-center w-8 h-8 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-gray-12 text-sm">
-              ${isDark ? "☾" : "☀"}
-            </button>
-            <button data-act="backup" title="Journal JSON Backup & Data Manager" class="inline-flex items-center justify-center w-8 h-8 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-gray-12 text-xs font-semibold">
-              JSON
-            </button>
+            <details data-settings-menu class="relative">
+              <summary aria-label="Settings" title="Settings" class="flex list-none cursor-pointer items-center justify-center w-8 h-8 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-gray-12 text-lg">⚙</summary>
+              <div class="absolute right-0 top-10 z-50 w-56 rounded-md border border-gray-6 bg-gray-1 p-2 shadow-lg">
+                <label class="block text-[11px] text-gray-11 mb-1" for="journal-select">Journal</label>
+                <select id="journal-select" data-journal class="h-8 w-full px-2 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12" aria-label="Select journal">
+                  ${journals.map((j) => `<option value="${esc(j.id)}" ${j.id === activeJournalId ? "selected" : ""}>${esc(j.name)}</option>`).join("")}
+                </select>
+                <button data-act="theme" class="mt-2 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
+                  <span aria-hidden="true">${isDark ? "☀" : "☾"}</span>${isDark ? "Light theme" : "Dark theme"}
+                </button>
+                <button data-act="backup" title="Journal JSON Backup & Data Manager" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
+                  <span aria-hidden="true">▤</span>JSON / Backup
+                </button>
+              </div>
+            </details>
           </div>
         </div>
       </header>
