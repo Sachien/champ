@@ -31,7 +31,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ### Non-Negotiable Rules
 
 1. **Zero Custom Backend**: Trade metrics, P&L, R-multiples, open risk, and exposure run in `src/app/core/journal-engine.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
-2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v3`). The latest 25 valid save snapshots are retained under `champion_journal_db_v3_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped.
+2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v4`). The latest 25 valid save snapshots are retained under `champion_journal_db_v4_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. The loader reads v4 keys only; older keys are left untouched.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes happen only from the navbar Save action and require an authenticated user plus Firebase write permission.
 5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
@@ -42,9 +42,9 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ```json
 {
-  "version": 3,
-  "lastSavedAt": "2026-12-18T12:00:00.000Z",
   "activeJournalId": "journal-sachin",
+  "version": 4,
+  "lastSavedAt": "12/18/2026, 5:30:00 PM",
   "settings": {
     "theme": "light",
     "visibleColumns": { "trade": ["..."], "positionManager": ["..."] }

@@ -1,5 +1,16 @@
 import { esc } from "../core/formatters.js";
 
+function formatDatabase(database) {
+  if (!database || typeof database !== "object" || Array.isArray(database))
+    return JSON.stringify(database, null, 2);
+  const { activeJournalId, version, lastSavedAt, ...remaining } = database;
+  return JSON.stringify(
+    { activeJournalId, version, lastSavedAt, ...remaining },
+    null,
+    2,
+  );
+}
+
 export function openBackup(popover, jsonPayload, backupPayload = null) {
   let backups = [];
   try {
@@ -7,6 +18,12 @@ export function openBackup(popover, jsonPayload, backupPayload = null) {
     if (Array.isArray(parsed)) backups = parsed;
   } catch {
     backups = [];
+  }
+  let initialJSON = jsonPayload;
+  try {
+    initialJSON = formatDatabase(JSON.parse(jsonPayload));
+  } catch {
+    // Keep the supplied text visible if it is not valid JSON.
   }
 
   popover.wrapModal(
@@ -20,7 +37,7 @@ export function openBackup(popover, jsonPayload, backupPayload = null) {
         </select>
       </label>
       <p class="text-xs text-gray-11 mb-2">Selecting a backup fills the editor; it does not import it.</p>
-      <textarea data-json rows="10" class="w-full p-2 rounded border border-gray-7 bg-gray-1 font-mono-num text-[11px]">${esc(jsonPayload)}</textarea>
+      <textarea data-json rows="10" class="w-full p-2 rounded border border-gray-7 bg-gray-1 font-mono-num text-[11px]">${esc(initialJSON)}</textarea>
       <div class="flex justify-end gap-2 pt-2">
         <button data-download class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs font-medium">Download DB</button>
         <button data-download-backups ${backups.length ? "" : "disabled"} class="h-8 px-3 rounded border border-gray-7 hover:bg-gray-a4 text-xs font-medium disabled:opacity-50">Download backups</button>
@@ -38,7 +55,7 @@ export function openBackup(popover, jsonPayload, backupPayload = null) {
     .addEventListener("change", (event) => {
       if (!event.currentTarget.value) return;
       const backup = backups[Number(event.currentTarget.value)];
-      if (backup) jsonArea.value = JSON.stringify(backup, null, 2);
+      if (backup) jsonArea.value = formatDatabase(backup);
     });
 
   const downloadDB = (json, label) => {

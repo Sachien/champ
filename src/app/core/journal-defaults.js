@@ -53,7 +53,7 @@ export const DEFAULT_PM_COLUMNS = [
 /** Creates the seeded single-JSON journal database. */
 export function createDefaultJournalDB() {
   return {
-    version: 3,
+    version: 4,
     activeJournalId: "journal-sachin",
     settings: {
       theme: "light",

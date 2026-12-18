@@ -56,7 +56,7 @@ Tailwind CSS and the Firebase SDK are loaded from their CDNs, so the page needs 
 
 ## Data, privacy, and backups
 
-The app stores the current journal as one JSON object under `champion_journal_db_v3` in browser local storage. The database contains journals, trades and legs, tags, notes, adjustments, table settings, LTP overrides, and imported LTP snapshots. Calculations remain client-side.
+The app stores the current journal as one JSON object under `champion_journal_db_v4` in browser local storage. `lastSavedAt` uses the browser's local date and time format. The app reads v4 keys only; existing v3 keys remain untouched. The database contains journals, trades and legs, tags, notes, adjustments, table settings, LTP overrides, and imported LTP snapshots. Calculations remain client-side.
 
 Google sign-in connects to the configured Firebase Realtime Database. When auth resolves to a signed-in user, the app reads the JSON at `/` and imports it into local storage, replacing that browser's current journal. The database is publicly readable under the current Firebase rules. The navbar **Save** button writes the current local database back to `/` only when clicked; Firebase rules must authorize the signed-in user to write. Sign out does not delete local or Firebase data. Treat the shared Firebase journal as cloud data, not as browser-only private storage.
 
