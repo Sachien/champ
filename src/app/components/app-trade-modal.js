@@ -10,6 +10,7 @@
  */
 import { esc, formatINR, formatPct, todayISO } from "../core/formatters.js";
 import { calculateBrokerage } from "../utils/trades.js";
+import { bindTradeRiskSync } from "../utils/trade-modal-risk.js";
 
 class AppTradeModal extends HTMLElement {
   openCreate() {
@@ -102,7 +103,9 @@ class AppTradeModal extends HTMLElement {
                 <input name="sl" type="number" step="0.01" required value="${esc(v.sl)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
               <div class="text-xs text-gray-11">Stoploss %<div data-calc="slPct" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
-              <div class="text-xs text-gray-11">New Open Risk<div data-calc="risk" class="mt-2 text-sm font-mono-num font-semibold text-red-text">—</div></div>
+              <label class="text-xs font-medium text-gray-11">New Open Risk
+                <input name="openRisk" type="number" step="0.01" placeholder="e.g. -1000" title="Negative values represent loss risk; positive values lock in gains." class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              </label>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6 items-end">
@@ -148,9 +151,6 @@ class AppTradeModal extends HTMLElement {
       this.querySelector('[data-calc="slPct"]').textContent = slPct
         ? formatPct(slPct, 2)
         : "—";
-      this.querySelector('[data-calc="risk"]').textContent = rpt
-        ? `-${formatINR(rpt)}`
-        : "—";
       this.querySelector('[data-calc="rpt"]').textContent = rpt
         ? formatINR(rpt)
         : "—";
@@ -177,6 +177,7 @@ class AppTradeModal extends HTMLElement {
       }
     };
 
+    bindTradeRiskSync(form);
     form.addEventListener("input", updateCalcs);
     updateCalcs();
 
