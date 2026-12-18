@@ -1,0 +1,106 @@
+# Champion Journal
+
+A client-side trading journal for recording trades, tracking open positions, and reviewing performance. The app runs in the browser and stores journal data in that browser's `localStorage`; it does not require a custom backend.
+
+## Features
+
+- **Trades:** Create and edit trades, record entry and exit legs with charges, add notes and tags, archive trades, search, filter, sort, and export the filtered results to CSV.
+- **Position Manager:** Review open positions, exposure, open risk, unrealised profit, CMP, and R-multiples. Update Current SL and CMP from the table.
+- **Summary:** Review performance by month, quarter, or year, with journal adjustments included in the summary.
+- **Multiple journals:** Keep separate trades and settings for each journal and switch between them from the navbar settings menu.
+- **Customizable tables:** Choose which columns appear on Trades and Position Manager. CSV export includes all Trades columns, including hidden columns.
+- **Themes:** Switch between light and dark themes.
+- **Market quotes:** Import a quote JSON snapshot to use its `close` value as LTP. Position Manager can also request quote data through the app's market API module; when no API is configured, it uses deterministic mock quotes.
+- **Backup and restore:** Download the current database, download the saved backup snapshots as a JSON array, or import a database JSON file.
+- **Responsive navigation:** Page navigation moves into a menu on mobile screens.
+
+## Run locally
+
+The source app uses native ES modules and must be served over HTTP. It has no development build step.
+
+```bash
+git clone <repository-url>
+cd <repository-directory>
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The development server serves `src/` directly. Python 3 is required by `scripts/dev-server.py`.
+
+### Production build
+
+Node.js and npm are required for the production build. The GitHub Pages workflow uses Node.js 22.
+
+```bash
+npm ci
+npm run build
+```
+
+The optimized static site is written to `dist/`. To build and serve that output locally:
+
+```bash
+npm run local-build
+```
+
+Tailwind CSS is loaded through its Play CDN, so the page needs network access to load Tailwind's runtime stylesheet and utilities.
+
+## Pages
+
+| Page             | File                        | Purpose                                                              |
+| ---------------- | --------------------------- | -------------------------------------------------------------------- |
+| Trades           | `src/trade.html`            | Manage the complete trade history and export filtered trades to CSV. |
+| Position Manager | `src/position-manager.html` | Monitor open positions, risk, exposure, and unrealised performance.  |
+| Summary          | `src/summary.html`          | Review monthly, quarterly, and yearly performance.                   |
+| Default entry    | `src/index.html`            | Opens the Position Manager view.                                     |
+
+## Data, privacy, and backups
+
+All journal records and calculations stay in the browser. The current database is stored as one JSON object under the local storage key `champion_journal_db_v3`. The database contains journals, trades and legs, tags, notes, adjustments, table settings, LTP overrides, and imported LTP snapshots. There is no account sign-in or cloud synchronization.
+
+The app keeps up to ten automatic database snapshots in local storage, with at most one snapshot per calendar date. Snapshots are created during saves and contain the previously saved database state. They remain in the same browser storage as the current database, so export backups periodically if you need an independent copy.
+
+From the navbar's gear menu, open the JSON/Backup dialog:
+
+- **Download DB** saves the current database as JSON.
+- **Download backups** saves the saved snapshots as a JSON array.
+- **Import JSON** replaces the current database with the imported database.
+- **Reset Sample Data** replaces the current database with the seeded sample journal.
+
+Downloaded filenames include the download date and time. Import only JSON files from a trusted source. Clearing browser storage or switching browsers/devices does not carry journal data over; use the database download to move or restore it.
+
+## Quotes and calculations
+
+The calculation engine lives in `src/app/core/journal-engine.js`. It derives entry and exit metrics, P&L, R-multiples, open risk, exposure, and related values from trade legs and quote inputs. Summary calculations are in `src/app/core/summary-engine.js`.
+
+The app does not provide a market data service. In offline mock mode, quote requests use deterministic placeholder values; they are not live prices and should not be used for trading decisions. Imported quote snapshots are stored per journal. A manual CMP override takes priority over available quote data, and setting it to zero clears the override.
+
+## Project structure
+
+```text
+src/
+  index.html, trade.html, position-manager.html, summary.html
+  app/
+    components/     Native custom elements and UI components
+    core/           Storage, state, market data, and calculation logic
+    pages/          Page controllers and shared navbar wiring
+    utils/          Shared date, trade, and clipboard helpers
+  assets/
+    images/         Static images
+    styles/         Theme tokens and Tailwind CDN configuration
+scripts/            Local development server and production build
+sample-data/         Example database, quote, and trade JSON files
+```
+
+The app is built with vanilla HTML, native JavaScript ES modules, and native Web Components. `scripts/build.mjs` uses esbuild to bundle JavaScript and prepare the static `dist/` output.
+
+## GitHub Pages deployment
+
+The workflow in `.github/workflows/static.yml` builds the app and deploys the `dist/` artifact to GitHub Pages when changes are pushed to `main` (or when manually run from GitHub Actions). Configure the repository's Pages deployment source to use GitHub Actions.
+
+## Contributing
+
+- Keep business calculations in `src/app/core/`; avoid putting calculation logic in UI components.
+- Keep journal persistence within the single database managed by `src/app/core/journal-storage.js`.
+- Keep market quote fetching isolated in `src/app/core/market-api.js`.
+- Use the existing CSS custom properties and formatting helpers where practical.
+- Run `npm run build` to confirm the static production bundle can be generated.
