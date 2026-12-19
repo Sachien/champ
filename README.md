@@ -94,7 +94,6 @@ src/
     images/         Static images
     styles/         Theme tokens and Tailwind CDN configuration
 scripts/            Local development server and production build
-sample-data/         Example database, quote, and trade JSON files
 ```
 
 The app is built with vanilla HTML, native JavaScript ES modules, and native Web Components. `scripts/build.mjs` uses esbuild to bundle JavaScript and prepare the static `dist/` output.
