@@ -58,7 +58,6 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
           "id": "t-20",
           "sno": 20,
           "symbol": "INFY",
-          "name": "Infosys Ltd",
           "type": "Long",
           "timeframe": "Daily",
           "initialSl": 1815,

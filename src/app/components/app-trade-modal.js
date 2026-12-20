@@ -196,7 +196,6 @@ class AppTradeModal extends HTMLElement {
         .filter(Boolean);
       const payload = {
         symbol,
-        name: symbol,
         type: form.type.value,
         timeframe: form.timeframe.value,
         initialSl: Number(form.sl.value),

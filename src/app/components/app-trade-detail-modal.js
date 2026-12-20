@@ -59,7 +59,6 @@ class AppTradeDetailModal extends HTMLElement {
               <div class="flex items-center gap-2">
                 <h2 class="text-xl font-bold ${pnlCls}">${esc(t.symbol)}</h2>
                 <span class="px-2 py-0.5 rounded bg-gray-3 text-xs">${esc(t.type)} • ${esc(t.timeframe)}</span>
-                <span class="text-xs text-gray-11">${esc(t.name)}</span>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">

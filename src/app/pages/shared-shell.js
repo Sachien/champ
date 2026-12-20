@@ -130,7 +130,6 @@ export function wireSharedShell(getComputedTrades, signal) {
       }
       updateTrade(tradeId, {
         symbol: payload.symbol,
-        name: payload.name,
         type: payload.type,
         timeframe: payload.timeframe,
         initialSl: payload.initialSl,
@@ -141,7 +140,6 @@ export function wireSharedShell(getComputedTrades, signal) {
     } else {
       addTrade({
         symbol: payload.symbol,
-        name: payload.name,
         type: payload.type,
         timeframe: payload.timeframe,
         initialSl: payload.initialSl,

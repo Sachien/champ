@@ -162,7 +162,7 @@ export function filterTrades(trades, filterState = {}) {
     if (!filterState.includeArchived && t.archived) return false;
     if (q) {
       const hay =
-        `${t.symbol} ${t.name} ${(t.tags || []).join(" ")}`.toLowerCase();
+        `${t.symbol} ${(t.tags || []).join(" ")}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     if (tag && !(t.tags || []).includes(tag)) return false;

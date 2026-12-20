@@ -42,7 +42,6 @@ function saveBackupThrottled() {
  * @property {string} id
  * @property {number} sno
  * @property {string} symbol
- * @property {string} name
  * @property {'Long'|'Short'} type
  * @property {'Daily'|'Weekly'} timeframe
  * @property {number} initialSl
