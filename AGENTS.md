@@ -91,7 +91,6 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
         "NSE:ICICIBANK": {
           "symbol": "ICICIBANK",
           "ltp": 1657.9,
-          "date": "2026-12-09"
         }
       }
     }
@@ -113,7 +112,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 - **`src/app/core/store.js`**: `getState()`, `setState(updater)`, `subscribe(listener)`, `getActiveJournal(db)`, `setActiveJournal(journalId)`, `setTheme(theme)`, `addTrade(input)`, `updateTrade(id, patch)`, `addTradeLeg(tradeId, leg)`, `deleteTradeLeg(tradeId, legId)`, `addTradeNote(tradeId, text)`, `setLtpOverride(symbol, price)`, `setLtpMap(ltpMap)`, `setVisibleColumns(gridKey, cols)` (persists the inverse in `hiddenColumns`), `addAdjustment(adj)`, `deleteAdjustment(id)`, `importDatabase(jsonStr)`, `resetDatabase()`.
 - **`src/app/core/market-api.js`**:
-  - `parseLtpResponse(jsonString)` -> quote map keyed by `NSE:symbol`, with `{ symbol, ltp, date }`; response `close` becomes `ltp`.
+  - `parseLtpResponse(jsonString)` -> quote map keyed by `NSE:symbol`, with `{ symbol, ltp }`; response `close` becomes `ltp`.
   - `fetchLTPs(symbols)` -> `Promise<{ ltps: [{ symbol, ltp, prevClose, changePct, updatedAt }] }>`; requests use NSE.
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
 - **`src/app/core/firebase.js`**: `fetchFirebaseJournal()`, `saveFirebaseJournal(database)`, `signInToFirebase()`, `signOutFromFirebase()`, `watchFirebaseAuth(listener)`. Reads the configured Realtime Database root; writes are explicit and require a signed-in user.
@@ -143,7 +142,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ### LTP Import Flow
 
-The navbar LTP button builds a market quote URL from the current page's open positions and opens it in a new tab. Paste that tab's JSON response into the LTP import dialog to save `close` as `ltp` and retain the quote `date` in the active journal's `ltpMap`. Each import replaces the previous snapshot, removing older quotes and symbols no longer present. The saved map is consumed by the Trades, Positions, and Summary pages. Without an external market API configured, `fetchLTPs()` uses deterministic mock quotes; these are placeholders, not live market prices.
+The navbar LTP button builds a market quote URL from the current page's open positions and opens it in a new tab. Paste that tab's JSON response into the LTP import dialog to save `close` as `ltp` in the active journal's `ltpMap`. Each import replaces the previous snapshot, removing older quotes and symbols no longer present. The saved map is consumed by the Trades, Positions, and Summary pages. Without an external market API configured, `fetchLTPs()` uses deterministic mock quotes; these are placeholders, not live market prices.
 
 ---
 

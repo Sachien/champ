@@ -137,10 +137,15 @@ export function setLtpOverride(symbol, price) {
   });
 }
 
-/** @param {Record<string, { symbol: string, ltp: number, date: string }>} ltpMap */
+/** @param {Record<string, { symbol: string, ltp: number }>} ltpMap */
 export function setLtpMap(ltpMap) {
   withJournal((j) => {
-    j.ltpMap = { ...ltpMap };
+    j.ltpMap = Object.fromEntries(
+      Object.entries(ltpMap).map(([key, quote]) => [
+        key,
+        { symbol: quote.symbol, ltp: quote.ltp },
+      ]),
+    );
   });
 }
 

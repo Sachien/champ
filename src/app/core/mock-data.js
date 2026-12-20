@@ -2,27 +2,22 @@ export const MOCK_LTP_MAP = {
   "NSE:INFY": {
     symbol: "INFY",
     ltp: 1252.8,
-    date: "2026-12-09",
   },
   "NSE:ICICIBANK": {
     symbol: "ICICIBANK",
     ltp: 1665.3,
-    date: "2026-12-09",
   },
   "NSE:BSE": {
     symbol: "BSE",
     ltp: 4114.5,
-    date: "2026-12-09",
   },
   "NSE:HDFCBANK": {
     symbol: "HDFCBANK",
     ltp: 866.5,
-    date: "2026-12-09",
   },
   "NSE:DIVISLAB": {
     symbol: "DIVISLAB",
     ltp: 12628,
-    date: "2026-12-09",
   },
 };
 

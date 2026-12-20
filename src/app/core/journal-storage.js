@@ -68,7 +68,7 @@ function saveBackupThrottled() {
  * @property {string[]} tags
  * @property {AdjustmentEntry[]} adjustments
  * @property {Record<string, number>} ltpOverrides
- * @property {Record<string, { symbol: string, ltp: number, date: string }>} ltpMap
+ * @property {Record<string, { symbol: string, ltp: number }>} ltpMap
  */
 
 /**

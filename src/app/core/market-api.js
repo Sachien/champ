@@ -17,7 +17,7 @@ const ltpCache = new Map();
 /**
  * Converts a copied market LTP response into an NSE quote map.
  * @param {string} jsonString
- * @returns {Record<string, { symbol: string, ltp: number, date: string }>}
+ * @returns {Record<string, { symbol: string, ltp: number }>}
  */
 export function parseLtpResponse(jsonString) {
   let data;
@@ -27,9 +27,6 @@ export function parseLtpResponse(jsonString) {
     throw new Error("Paste a valid JSON LTP response");
   }
   if (Array.isArray(data) && !Array.isArray(data.ltps)) {
-    const date = data.find(
-      (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value),
-    );
     const symbolIndices = data.flatMap((value, index) =>
       value === "symbol" && typeof data[index + 1] === "string"
         ? [index + 1]
@@ -54,8 +51,8 @@ export function parseLtpResponse(jsonString) {
         .slice(0, index)
         .filter((value) => typeof value === "number");
       const ltp = numbers.at(-2);
-      if (!Number.isFinite(ltp) || ltp <= 0 || !date) continue;
-      quotes[`NSE:${symbol}`] = { symbol, ltp, date };
+      if (!Number.isFinite(ltp) || ltp <= 0) continue;
+      quotes[`NSE:${symbol}`] = { symbol, ltp };
     }
     if (Object.keys(quotes).length) return quotes;
     throw new Error("LTP response must contain a non-empty ltps array");
@@ -71,19 +68,16 @@ export function parseLtpResponse(jsonString) {
           ? item.ticker.symbol.trim()
           : "";
       const ltp = Number(item?.close);
-      const date = item?.date;
       if (
         !symbol ||
         !Number.isFinite(ltp) ||
-        ltp <= 0 ||
-        typeof date !== "string" ||
-        !date
+        ltp <= 0
       ) {
         throw new Error(
           `LTP response contains an invalid quote at index ${index}`,
         );
       }
-      return [`NSE:${symbol}`, { symbol, ltp, date }];
+      return [`NSE:${symbol}`, { symbol, ltp }];
     }),
   );
 }
