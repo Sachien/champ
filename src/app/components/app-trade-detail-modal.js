@@ -191,7 +191,6 @@ class AppTradeDetailModal extends HTMLElement {
           isBuy ? "buy" : "sell",
           Number(legForm.qty.value),
           Number(legForm.price.value),
-          t.exchange || "NSE",
         );
       }
     };

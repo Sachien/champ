@@ -1,7 +1,6 @@
 /**
  * @typedef {Object} LtpQuote
  * @property {string} symbol
- * @property {string} exchange
  * @property {number} ltp
  * @property {number} prevClose
  * @property {number} changePct
@@ -16,9 +15,9 @@
 const ltpCache = new Map();
 
 /**
- * Converts a copied market LTP response into an exchange-qualified quote map.
+ * Converts a copied market LTP response into an NSE quote map.
  * @param {string} jsonString
- * @returns {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>}
+ * @returns {Record<string, { symbol: string, ltp: number, date: string }>}
  */
 export function parseLtpResponse(jsonString) {
   let data;
@@ -31,8 +30,6 @@ export function parseLtpResponse(jsonString) {
     const date = data.find(
       (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value),
     );
-    const exchangeIndex = data.findIndex((value) => value === "exchange");
-    const exchange = exchangeIndex >= 0 ? data[exchangeIndex + 1] : "NSE";
     const symbolIndices = data.flatMap((value, index) =>
       value === "symbol" && typeof data[index + 1] === "string"
         ? [index + 1]
@@ -44,7 +41,6 @@ export function parseLtpResponse(jsonString) {
       ...data.flatMap((value, index) =>
         typeof value === "string" &&
         /^[A-Z][A-Z0-9._&-]+$/.test(value) &&
-        value !== exchange &&
         !["NSE", "NFO", "BSE", "symbol"].includes(value)
           ? [index]
           : [],
@@ -58,14 +54,8 @@ export function parseLtpResponse(jsonString) {
         .slice(0, index)
         .filter((value) => typeof value === "number");
       const ltp = numbers.at(-2);
-      if (
-        !Number.isFinite(ltp) ||
-        ltp <= 0 ||
-        !date ||
-        typeof exchange !== "string"
-      )
-        continue;
-      quotes[`${exchange}:${symbol}`] = { symbol, exchange, ltp, date };
+      if (!Number.isFinite(ltp) || ltp <= 0 || !date) continue;
+      quotes[`NSE:${symbol}`] = { symbol, ltp, date };
     }
     if (Object.keys(quotes).length) return quotes;
     throw new Error("LTP response must contain a non-empty ltps array");
@@ -80,15 +70,10 @@ export function parseLtpResponse(jsonString) {
         typeof item?.ticker?.symbol === "string"
           ? item.ticker.symbol.trim()
           : "";
-      const exchange =
-        typeof item?.ticker?.exchange === "string"
-          ? item.ticker.exchange.trim()
-          : "";
       const ltp = Number(item?.close);
       const date = item?.date;
       if (
         !symbol ||
-        !exchange ||
         !Number.isFinite(ltp) ||
         ltp <= 0 ||
         typeof date !== "string" ||
@@ -98,7 +83,7 @@ export function parseLtpResponse(jsonString) {
           `LTP response contains an invalid quote at index ${index}`,
         );
       }
-      return [`${exchange}:${symbol}`, { symbol, exchange, ltp, date }];
+      return [`NSE:${symbol}`, { symbol, ltp, date }];
     }),
   );
 }
@@ -123,20 +108,19 @@ export function clearMarketCache() {
  * Fetches Last Traded Prices matching GET /market/ltps?symbols=...
  * Isolated from user journal storage with caching and deterministic mock fallback.
  * @param {string[]} symbols
- * @param {string} [exchange='NSE']
  * @returns {Promise<LtpResponse>}
  */
-export async function fetchLTPs(symbols, exchange = "NSE") {
+export async function fetchLTPs(symbols) {
   const unique = [...new Set((symbols || []).filter(Boolean))];
 
   if (marketApiBaseUrl && unique.length > 0) {
     try {
-      const url = `${marketApiBaseUrl}/market/ltps?exchange=${encodeURIComponent(exchange)}&symbols=${encodeURIComponent(unique.join(","))}`;
+      const url = `${marketApiBaseUrl}/market/ltps?exchange=NSE&symbols=${encodeURIComponent(unique.join(","))}`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.ltps)) {
-          data.ltps.forEach((q) => ltpCache.set(`${exchange}:${q.symbol}`, q));
+          data.ltps.forEach((q) => ltpCache.set(`NSE:${q.symbol}`, q));
           return data;
         }
       }

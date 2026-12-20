@@ -82,11 +82,8 @@ export function wireSharedShell(getComputedTrades, signal) {
     const seen = new Set();
     getComputedTrades().forEach((trade) => {
       if (!(trade.openQty > 0) || trade.archived) return;
-      const ticker = {
-        exchange: trade.exchange || "NSE",
-        symbol: trade.symbol,
-      };
-      const key = `${ticker.exchange}:${ticker.symbol}`;
+      const ticker = { symbol: trade.symbol };
+      const key = ticker.symbol;
       if (!ticker.symbol || seen.has(key)) return;
       seen.add(key);
       tickers.push(ticker);
@@ -95,7 +92,7 @@ export function wireSharedShell(getComputedTrades, signal) {
     if (tickers.length) {
       const params = new URLSearchParams();
       tickers.forEach((ticker, index) => {
-        params.set(`tickers[${index}][exchange]`, ticker.exchange);
+        params.set(`tickers[${index}][exchange]`, "NSE");
         params.set(`tickers[${index}][symbol]`, ticker.symbol);
       });
       params.set("_routes", "routes/_protected.market.ltps");
@@ -145,7 +142,6 @@ export function wireSharedShell(getComputedTrades, signal) {
       addTrade({
         symbol: payload.symbol,
         name: payload.name,
-        exchange: payload.exchange,
         type: payload.type,
         timeframe: payload.timeframe,
         initialSl: payload.initialSl,

@@ -59,7 +59,6 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
           "sno": 20,
           "symbol": "INFY",
           "name": "Infosys Ltd",
-          "exchange": "NSE",
           "type": "Long",
           "timeframe": "Daily",
           "initialSl": 1815,
@@ -92,7 +91,6 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
       "ltpMap": {
         "NSE:ICICIBANK": {
           "symbol": "ICICIBANK",
-          "exchange": "NSE",
           "ltp": 1657.9,
           "date": "2026-12-09"
         }
@@ -116,13 +114,13 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 - **`src/app/core/store.js`**: `getState()`, `setState(updater)`, `subscribe(listener)`, `getActiveJournal(db)`, `setActiveJournal(journalId)`, `setTheme(theme)`, `addTrade(input)`, `updateTrade(id, patch)`, `addTradeLeg(tradeId, leg)`, `deleteTradeLeg(tradeId, legId)`, `addTradeNote(tradeId, text)`, `setLtpOverride(symbol, price)`, `setLtpMap(ltpMap)`, `setVisibleColumns(gridKey, cols)` (persists the inverse in `hiddenColumns`), `addAdjustment(adj)`, `deleteAdjustment(id)`, `importDatabase(jsonStr)`, `resetDatabase()`.
 - **`src/app/core/market-api.js`**:
-  - `parseLtpResponse(jsonString)` -> quote map keyed by `exchange:symbol`, with `{ symbol, exchange, ltp, date }`; response `close` becomes `ltp`.
-  - `fetchLTPs(symbols, exchange='NSE')` -> `Promise<{ ltps: [{ symbol, exchange, ltp, prevClose, changePct, updatedAt }] }>`
+  - `parseLtpResponse(jsonString)` -> quote map keyed by `NSE:symbol`, with `{ symbol, ltp, date }`; response `close` becomes `ltp`.
+  - `fetchLTPs(symbols)` -> `Promise<{ ltps: [{ symbol, ltp, prevClose, changePct, updatedAt }] }>`; requests use NSE.
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
 - **`src/app/core/firebase.js`**: `fetchFirebaseJournal()`, `saveFirebaseJournal(database)`, `signInToFirebase()`, `signOutFromFirebase()`, `watchFirebaseAuth(listener)`. Reads the configured Realtime Database root; writes are explicit and require a signed-in user.
 - **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
-  - CMP prefers a manual override, then an exchange-qualified quote, then a symbol-keyed page quote, and finally average entry. Setting an override to `0` deletes it.
+  - CMP prefers a manual override, then an NSE-qualified quote, then a symbol-keyed page quote, and finally average entry. Setting an override to `0` deletes it.
   - Change % is based on average entry and CMP: Long = `(CMP - avgEntry) / avgEntry * 100`; Short = `(avgEntry - CMP) / CMP * 100`. It does not use `prevClose`.
   - `filterTrades(trades, { search, quickFilter, tag, includeArchived })`
   - `sortTrades(trades, [{ column, dir }])`

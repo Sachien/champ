@@ -137,7 +137,7 @@ export function setLtpOverride(symbol, price) {
   });
 }
 
-/** @param {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>} ltpMap */
+/** @param {Record<string, { symbol: string, ltp: number, date: string }>} ltpMap */
 export function setLtpMap(ltpMap) {
   withJournal((j) => {
     j.ltpMap = { ...ltpMap };

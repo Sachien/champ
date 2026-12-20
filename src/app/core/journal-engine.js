@@ -72,7 +72,7 @@ export function computeTradeMetrics(
       ? ((dir * (avgExit - avgEntry)) / avgEntry) * 100
       : null;
 
-  const importedQuote = ltpMap[`${trade.exchange}:${trade.symbol}`];
+  const importedQuote = ltpMap[`NSE:${trade.symbol}`];
   const quote = importedQuote ||
     ltpMap[trade.symbol] || { ltp: avgEntry, prevClose: avgEntry };
   const cmpSource =

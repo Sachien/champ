@@ -43,7 +43,6 @@ function saveBackupThrottled() {
  * @property {number} sno
  * @property {string} symbol
  * @property {string} name
- * @property {string} exchange
  * @property {'Long'|'Short'} type
  * @property {'Daily'|'Weekly'} timeframe
  * @property {number} initialSl
@@ -70,7 +69,7 @@ function saveBackupThrottled() {
  * @property {string[]} tags
  * @property {AdjustmentEntry[]} adjustments
  * @property {Record<string, number>} ltpOverrides
- * @property {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>} ltpMap
+ * @property {Record<string, { symbol: string, ltp: number, date: string }>} ltpMap
  */
 
 /**

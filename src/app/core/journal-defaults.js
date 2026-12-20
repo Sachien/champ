@@ -2,7 +2,6 @@ import { MOCK_TRADES, MOCK_LTP_MAP } from "./mock-data.js";
 
 export const DEFAULT_TRADE_COLUMNS = [
   "sno",
-  "exchange",
   "type",
   "timeframe",
   "date",
@@ -24,7 +23,6 @@ export const DEFAULT_TRADE_COLUMNS = [
 
 export const DEFAULT_PM_COLUMNS = [
   "sno",
-  "exchange",
   "type",
   "timeframe",
   "date",

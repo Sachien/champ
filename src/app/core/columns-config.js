@@ -6,7 +6,6 @@
 export const TRADE_GRID_COLUMNS = [
   { key: "sno", label: "#", align: "right", mono: true },
   { key: "name", label: "Name", align: "left" },
-  { key: "exchange", label: "Exchange", align: "center" },
   { key: "type", label: "Type", align: "center" },
   { key: "timeframe", label: "Timeframe", align: "center" },
   { key: "date", label: "Date", align: "center", mono: true },
@@ -34,7 +33,6 @@ export const TRADE_GRID_COLUMNS = [
 /** @type {Array<{ key: string, label: string, description: string, align?: 'left'|'right'|'center', mono?: boolean, group?: 'trade'|'pm'|'both' }>} */
 export const PM_GRID_COLUMNS = [
   { key: "sno", label: "#", align: "right", mono: true },
-  { key: "exchange", label: "Exchange", align: "center" },
   { key: "type", label: "Type", align: "center" },
   { key: "timeframe", label: "Timeframe", align: "center" },
   { key: "date", label: "Date", align: "center", mono: true },

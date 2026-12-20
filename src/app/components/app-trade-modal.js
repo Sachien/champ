@@ -172,7 +172,6 @@ class AppTradeModal extends HTMLElement {
           form.type.value === "Long" ? "buy" : "sell",
           Number(form.qty.value || 0),
           Number(form.price.value || 0),
-          "NSE",
         );
       }
     };
@@ -198,7 +197,6 @@ class AppTradeModal extends HTMLElement {
       const payload = {
         symbol,
         name: symbol,
-        exchange: "NSE",
         type: form.type.value,
         timeframe: form.timeframe.value,
         initialSl: Number(form.sl.value),
