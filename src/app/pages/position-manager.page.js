@@ -18,7 +18,7 @@ import {
   filterTrades,
   sortTrades,
 } from "../core/journal-engine.js";
-import { DEFAULT_PM_COLUMNS } from "../core/journal-storage.js";
+import { DEFAULT_PM_COLUMNS, getVisibleColumns } from "../core/journal-storage.js";
 import { PM_GRID_COLUMNS } from "../core/columns-config.js";
 
 export function mountPage() {
@@ -65,8 +65,7 @@ export function mountPage() {
     table.data = {
       mode: "pm",
       rows: ui.openRows,
-      visibleColumns:
-        st.settings?.visibleColumns?.positionManager || DEFAULT_PM_COLUMNS,
+      visibleColumns: getVisibleColumns(st.settings, "positionManager"),
     };
   }
 
@@ -83,8 +82,7 @@ export function mountPage() {
     settingsPop.openColumns({
       gridKey: "positionManager",
       catalog: PM_GRID_COLUMNS,
-      visibleColumns:
-        st.settings?.visibleColumns?.positionManager || DEFAULT_PM_COLUMNS,
+      visibleColumns: getVisibleColumns(st.settings, "positionManager"),
       defaultColumns: DEFAULT_PM_COLUMNS,
     });
   });

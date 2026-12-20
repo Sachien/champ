@@ -57,9 +57,9 @@ export function createDefaultJournalDB() {
     activeJournalId: "journal-sachin",
     settings: {
       theme: "light",
-      visibleColumns: {
-        trade: [...DEFAULT_TRADE_COLUMNS],
-        positionManager: [...DEFAULT_PM_COLUMNS],
+      hiddenColumns: {
+        trade: [],
+        positionManager: [],
       },
     },
     journals: [

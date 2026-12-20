@@ -10,7 +10,10 @@ import {
   filterTrades,
   sortTrades,
 } from "../core/journal-engine.js";
-import { DEFAULT_TRADE_COLUMNS } from "../core/journal-storage.js";
+import {
+  DEFAULT_TRADE_COLUMNS,
+  getVisibleColumns,
+} from "../core/journal-storage.js";
 import { TRADE_GRID_COLUMNS } from "../core/columns-config.js";
 import {
   formatDateDisplay,
@@ -127,8 +130,7 @@ export function mountPage() {
     table.data = {
       mode: "trade",
       rows: ui.computed,
-      visibleColumns:
-        st.settings?.visibleColumns?.trade || DEFAULT_TRADE_COLUMNS,
+      visibleColumns: getVisibleColumns(st.settings, "trade"),
     };
   }
 
@@ -150,8 +152,7 @@ export function mountPage() {
     settingsPop.openColumns({
       gridKey: "trade",
       catalog: TRADE_GRID_COLUMNS,
-      visibleColumns:
-        st.settings?.visibleColumns?.trade || DEFAULT_TRADE_COLUMNS,
+      visibleColumns: getVisibleColumns(st.settings, "trade"),
       defaultColumns: DEFAULT_TRADE_COLUMNS,
     });
   });

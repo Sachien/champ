@@ -1,4 +1,5 @@
 import { createDefaultJournalDB } from "./journal-defaults.js";
+import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
 export {
   createDefaultJournalDB,
   DEFAULT_TRADE_COLUMNS,
@@ -75,7 +76,7 @@ function saveBackupThrottled() {
 /**
  * @typedef {Object} JournalSettings
  * @property {'light'|'dark'} theme
- * @property {Record<string, string[]>} visibleColumns
+ * @property {Record<string, string[]>} hiddenColumns
  */
 
 /**
@@ -109,6 +110,18 @@ export function loadJournalDB() {
   } catch {
     return createDefaultJournalDB();
   }
+}
+
+const columnCatalogs = {
+  trade: TRADE_GRID_COLUMNS,
+  positionManager: PM_GRID_COLUMNS,
+};
+
+export function getVisibleColumns(settings, gridKey) {
+  const hidden = settings?.hiddenColumns?.[gridKey] || [];
+  return columnCatalogs[gridKey]
+    .map((column) => column.key)
+    .filter((key) => !hidden.includes(key));
 }
 
 /**

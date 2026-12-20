@@ -5,6 +5,7 @@ import {
   resetJournalDB,
 } from "./journal-storage.js";
 import { todayISO } from "./formatters.js";
+import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
 
 /**
  * @typedef {import('./journal-storage.js').JournalDatabase} JournalDatabase
@@ -146,7 +147,11 @@ export function setLtpMap(ltpMap) {
 /** @param {'trade'|'positionManager'} gridKey @param {string[]} columns */
 export function setVisibleColumns(gridKey, columns) {
   setState((d) => {
-    d.settings.visibleColumns[gridKey] = columns;
+    const catalog = gridKey === "trade" ? TRADE_GRID_COLUMNS : PM_GRID_COLUMNS;
+    d.settings.hiddenColumns ||= {};
+    d.settings.hiddenColumns[gridKey] = catalog
+      .map((column) => column.key)
+      .filter((key) => !columns.includes(key));
   });
 }
 
