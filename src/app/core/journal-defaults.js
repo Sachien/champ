@@ -66,7 +66,6 @@ export function createDefaultJournalDB() {
       {
         id: "journal-sachin",
         name: "Sachin",
-        accountCapital: 2500000,
         trades: structuredClone(MOCK_TRADES),
         tags: [
           "Breakout",
@@ -77,10 +76,6 @@ export function createDefaultJournalDB() {
           "Breakdown",
           "Gap Up",
           "Earnings",
-        ],
-        savedFilters: [
-          { id: "f-may", name: "Q4 Breakouts", criteria: { tag: "Breakout" } },
-          { id: "f-bhel", name: "PSU Focus", criteria: { tag: "PSU" } },
         ],
         adjustments: [
           {

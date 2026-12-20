@@ -62,20 +62,11 @@ function saveBackupThrottled() {
  */
 
 /**
- * @typedef {Object} SavedFilter
- * @property {string} id
- * @property {string} name
- * @property {Object} criteria
- */
-
-/**
  * @typedef {Object} JournalAccount
  * @property {string} id
  * @property {string} name
- * @property {number} accountCapital
  * @property {TradeRecord[]} trades
  * @property {string[]} tags
- * @property {SavedFilter[]} savedFilters
  * @property {AdjustmentEntry[]} adjustments
  * @property {Record<string, number>} ltpOverrides
  * @property {Record<string, { symbol: string, exchange: string, ltp: number, date: string }>} ltpMap

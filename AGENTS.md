@@ -53,7 +53,6 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
     {
       "id": "journal-sachin",
       "name": "Sachin",
-      "accountCapital": 2500000,
       "trades": [
         {
           "id": "t-20",
@@ -81,13 +80,6 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
         }
       ],
       "tags": ["Breakout"],
-      "savedFilters": [
-        {
-          "id": "f-may",
-          "name": "Q4 Breakouts",
-          "criteria": { "tag": "Breakout" }
-        }
-      ],
       "adjustments": [
         {
           "id": "adj-1",
