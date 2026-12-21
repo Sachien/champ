@@ -1,22 +1,17 @@
 export const MOCK_LTP_MAP = {
-  "NSE:INFY": {
-    symbol: "INFY",
+  INFY: {
     ltp: 1252.8,
   },
-  "NSE:ICICIBANK": {
-    symbol: "ICICIBANK",
+  ICICIBANK: {
     ltp: 1665.3,
   },
-  "NSE:BSE": {
-    symbol: "BSE",
+  BSE: {
     ltp: 4114.5,
   },
-  "NSE:HDFCBANK": {
-    symbol: "HDFCBANK",
+  HDFCBANK: {
     ltp: 866.5,
   },
-  "NSE:DIVISLAB": {
-    symbol: "DIVISLAB",
+  DIVISLAB: {
     ltp: 12628,
   },
 };

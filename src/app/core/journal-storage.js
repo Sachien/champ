@@ -68,7 +68,7 @@ function saveBackupThrottled() {
  * @property {string[]} tags
  * @property {AdjustmentEntry[]} adjustments
  * @property {Record<string, number>} ltpOverrides
- * @property {Record<string, { symbol: string, ltp: number }>} ltpMap
+ * @property {Record<string, { ltp: number, date: string }>} ltpMap
  */
 
 /**
@@ -104,10 +104,32 @@ export function loadJournalDB() {
       saveJournalDB(parsed);
     }
 
+    if (normalizeLtpMaps(parsed)) saveJournalDB(parsed);
     return parsed;
   } catch {
     return createDefaultJournalDB();
   }
+}
+
+function normalizeLtpMaps(db) {
+  let changed = false;
+  for (const journal of db.journals || []) {
+    journal.ltpMap = Object.fromEntries(
+      Object.entries(journal.ltpMap || {}).map(([key, quote]) => {
+        const symbol = key.replace(/^NSE:/, "");
+        if (symbol !== key || !quote?.date || quote?.symbol !== undefined)
+          changed = true;
+        return [
+          symbol,
+          {
+            ltp: Number(quote?.ltp),
+            date: quote?.date || new Date().toISOString().slice(0, 10),
+          },
+        ];
+      }),
+    );
+  }
+  return changed;
 }
 
 const columnCatalogs = {
@@ -194,6 +216,7 @@ export function importJournalJSON(jsonString) {
       "Invalid Champion Journal JSON schema: missing journals array.",
     );
   }
+  normalizeLtpMaps(parsed);
   saveJournalDB(parsed);
   return parsed;
 }

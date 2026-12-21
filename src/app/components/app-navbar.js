@@ -24,15 +24,19 @@ class AppNavbar extends HTMLElement {
   constructor() {
     super();
     this.handleOutsideClick = (event) => {
-      this.querySelectorAll("[data-nav-menu], [data-settings-menu]").forEach((menu) => {
-        if (!menu.contains(event.target)) menu.open = false;
-      });
+      this.querySelectorAll("[data-nav-menu], [data-settings-menu]").forEach(
+        (menu) => {
+          if (!menu.contains(event.target)) menu.open = false;
+        },
+      );
     };
     this.handleEscape = (event) => {
       if (event.key === "Escape") {
-        this.querySelectorAll("[data-nav-menu], [data-settings-menu]").forEach((menu) => {
-          menu.open = false;
-        });
+        this.querySelectorAll("[data-nav-menu], [data-settings-menu]").forEach(
+          (menu) => {
+            menu.open = false;
+          },
+        );
       }
     };
   }
@@ -119,6 +123,9 @@ class AppNavbar extends HTMLElement {
                 <button data-act="backup" title="Journal JSON Backup & Data Manager" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
                   <span aria-hidden="true">▤</span>JSON / Backup
                 </button>
+                <button data-act="ltp-data" title="Manage saved previous LTP quotes" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
+                  <span aria-hidden="true">↕</span>Previous LTP Data
+                </button>
               </div>
             </details>
           </div>
@@ -134,19 +141,37 @@ class AppNavbar extends HTMLElement {
         );
       },
     );
-    this.querySelector('[data-act="firebase-save"]')?.addEventListener("click", () => {
-      this.dispatchEvent(new CustomEvent("firebase-save", { bubbles: true, composed: true }));
-    });
-    this.querySelector('[data-act="firebase-auth"]')?.addEventListener("click", () => {
-      this.dispatchEvent(new CustomEvent(firebaseUser ? "firebase-logout" : "firebase-login", { bubbles: true, composed: true }));
-    });
-    this.querySelector("[data-journal]")?.addEventListener("change", (event) => {
-      this.dispatchEvent(new CustomEvent("journal-change", {
-        bubbles: true,
-        composed: true,
-        detail: { journalId: event.target.value },
-      }));
-    });
+    this.querySelector('[data-act="firebase-save"]')?.addEventListener(
+      "click",
+      () => {
+        this.dispatchEvent(
+          new CustomEvent("firebase-save", { bubbles: true, composed: true }),
+        );
+      },
+    );
+    this.querySelector('[data-act="firebase-auth"]')?.addEventListener(
+      "click",
+      () => {
+        this.dispatchEvent(
+          new CustomEvent(firebaseUser ? "firebase-logout" : "firebase-login", {
+            bubbles: true,
+            composed: true,
+          }),
+        );
+      },
+    );
+    this.querySelector("[data-journal]")?.addEventListener(
+      "change",
+      (event) => {
+        this.dispatchEvent(
+          new CustomEvent("journal-change", {
+            bubbles: true,
+            composed: true,
+            detail: { journalId: event.target.value },
+          }),
+        );
+      },
+    );
     this.querySelector('[data-act="ltp"]')?.addEventListener("click", () => {
       this.dispatchEvent(
         new CustomEvent("open-ltp", { bubbles: true, composed: true }),
@@ -162,6 +187,14 @@ class AppNavbar extends HTMLElement {
         new CustomEvent("open-backup", { bubbles: true, composed: true }),
       );
     });
+    this.querySelector('[data-act="ltp-data"]')?.addEventListener(
+      "click",
+      () => {
+        this.dispatchEvent(
+          new CustomEvent("open-ltp-data", { bubbles: true, composed: true }),
+        );
+      },
+    );
   }
 }
 

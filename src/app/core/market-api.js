@@ -17,7 +17,7 @@ const ltpCache = new Map();
 /**
  * Converts a copied market LTP response into an NSE quote map.
  * @param {string} jsonString
- * @returns {Record<string, { symbol: string, ltp: number }>}
+ * @returns {Record<string, { ltp: number }>}
  */
 export function parseLtpResponse(jsonString) {
   let data;
@@ -52,7 +52,7 @@ export function parseLtpResponse(jsonString) {
         .filter((value) => typeof value === "number");
       const ltp = numbers.at(-2);
       if (!Number.isFinite(ltp) || ltp <= 0) continue;
-      quotes[`NSE:${symbol}`] = { symbol, ltp };
+      quotes[symbol] = { ltp };
     }
     if (Object.keys(quotes).length) return quotes;
     throw new Error("LTP response must contain a non-empty ltps array");
@@ -68,16 +68,12 @@ export function parseLtpResponse(jsonString) {
           ? item.ticker.symbol.trim()
           : "";
       const ltp = Number(item?.close);
-      if (
-        !symbol ||
-        !Number.isFinite(ltp) ||
-        ltp <= 0
-      ) {
+      if (!symbol || !Number.isFinite(ltp) || ltp <= 0) {
         throw new Error(
           `LTP response contains an invalid quote at index ${index}`,
         );
       }
-      return [`NSE:${symbol}`, { symbol, ltp }];
+      return [symbol, { ltp }];
     }),
   );
 }

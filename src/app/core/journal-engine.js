@@ -72,9 +72,8 @@ export function computeTradeMetrics(
       ? ((dir * (avgExit - avgEntry)) / avgEntry) * 100
       : null;
 
-  const importedQuote = ltpMap[`NSE:${trade.symbol}`];
-  const quote = importedQuote ||
-    ltpMap[trade.symbol] || { ltp: avgEntry, prevClose: avgEntry };
+  const importedQuote = ltpMap[trade.symbol];
+  const quote = importedQuote || { ltp: avgEntry, prevClose: avgEntry };
   const cmpSource =
     ltpOverrides[trade.symbol] !== undefined
       ? "override"
@@ -161,8 +160,7 @@ export function filterTrades(trades, filterState = {}) {
   return trades.filter((t) => {
     if (!filterState.includeArchived && t.archived) return false;
     if (q) {
-      const hay =
-        `${t.symbol} ${(t.tags || []).join(" ")}`.toLowerCase();
+      const hay = `${t.symbol} ${(t.tags || []).join(" ")}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     if (tag && !(t.tags || []).includes(tag)) return false;

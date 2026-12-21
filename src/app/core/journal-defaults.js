@@ -44,6 +44,10 @@ export const DEFAULT_PM_COLUMNS = [
   "netProfit",
   "cmp",
   "changePct",
+  "ltpChange",
+  "ltpChangePct",
+  "pnlSinceLtp",
+  "ltpAge",
   "unrealisedProfit",
   "unrealisedR",
 ];

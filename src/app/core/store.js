@@ -4,6 +4,7 @@ import {
   importJournalJSON,
   resetJournalDB,
 } from "./journal-storage.js";
+import { getPreviousLtpMap, savePreviousLtpMap } from "./ltp-storage.js";
 import { todayISO } from "./formatters.js";
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
 
@@ -137,16 +138,32 @@ export function setLtpOverride(symbol, price) {
   });
 }
 
-/** @param {Record<string, { symbol: string, ltp: number }>} ltpMap */
+/** @param {Record<string, { ltp: number }>} ltpMap */
 export function setLtpMap(ltpMap) {
+  const journal = getActiveJournal();
+  const today = todayISO();
+  const previous = getPreviousLtpMap(journal.id);
+  for (const [symbol, quote] of Object.entries(journal.ltpMap || {})) {
+    if (!quote?.date || quote.date >= today) continue;
+    if (!previous[symbol] || previous[symbol].date < quote.date)
+      previous[symbol] = quote;
+  }
+  savePreviousLtpMap(journal.id, previous);
   withJournal((j) => {
     j.ltpMap = Object.fromEntries(
       Object.entries(ltpMap).map(([key, quote]) => [
-        key,
-        { symbol: quote.symbol, ltp: quote.ltp },
+        key.replace(/^NSE:/, ""),
+        { ltp: Number(quote.ltp), date: today },
       ]),
     );
   });
+}
+
+/** Replaces local-only previous LTP quotes without changing the journal database. */
+export function importPreviousLtpMap(ltpMap) {
+  const journal = getActiveJournal();
+  savePreviousLtpMap(journal.id, ltpMap);
+  listeners.forEach((fn) => fn(state));
 }
 
 /** @param {'trade'|'positionManager'} gridKey @param {string[]} columns */

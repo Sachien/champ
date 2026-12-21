@@ -52,7 +52,10 @@ export function formatTableCell(row, key) {
     case "entry":
     case "sl":
     case "exitPrice":
-      return formatPrice(row[key]);
+    case "ltpChange":
+      return row[key] === null
+        ? "—"
+        : `<span class="${pnlCls(row[key])}">${formatPrice(row[key])}</span>`;
     case "oneR":
       return `<button data-copy-value="${formatPrice(row.oneR)}" class="underline decoration-dotted hover:text-accent-11" title="Copy 1R">${formatPrice(row.oneR)}</button>`;
     case "currentSl":
@@ -65,6 +68,7 @@ export function formatTableCell(row, key) {
       return formatPct(row[key], 1);
     case "tradeGainPct":
     case "changePct":
+    case "ltpChangePct":
       return row[key] === null
         ? "—"
         : `<span class="${pnlCls(row[key])}">${formatPct(row[key], 2)}</span>`;
@@ -76,7 +80,10 @@ export function formatTableCell(row, key) {
     case "openRisk":
     case "unrealisedProfit":
     case "netProfit":
+    case "pnlSinceLtp":
       return `<span class="${pnlCls(row[key])}">${formatINR(row[key], 0)}</span>`;
+    case "ltpAge":
+      return row[key] === null ? "—" : `${formatINR(row[key], 0)}d`;
     case "rr":
     case "openRiskR":
     case "unrealisedR":
