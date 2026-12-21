@@ -31,7 +31,7 @@ import {
   exportBackupsJSON,
 } from "../core/journal-storage.js";
 import { todayISO } from "../core/formatters.js";
-import { saveFirebaseJournal } from "../core/firebase.js";
+import { saveFirebaseJournalIfChanged } from "../core/firebase-save.js";
 import { showNotification } from "../utils/notifications.js";
 
 /**
@@ -43,6 +43,26 @@ export function wireSharedShell(getComputedTrades, signal) {
   const tradeModal = document.querySelector("app-trade-modal");
   const detailModal = document.querySelector("app-trade-detail-modal");
   const settingsPop = document.querySelector("app-settings-popover");
+  let firebaseSaveInFlight = false;
+  let leftPage = false;
+
+  async function saveToFirebase(notificationTimeout = 3000) {
+    if (firebaseSaveInFlight) return;
+    firebaseSaveInFlight = true;
+    try {
+      const saved = await saveFirebaseJournalIfChanged();
+      if (!saved) return;
+      showNotification(
+        "Journal saved to Firebase.",
+        "success",
+        notificationTimeout,
+      );
+    } catch (err) {
+      showNotification(`Firebase save failed: ${err.message}`, "error");
+    } finally {
+      firebaseSaveInFlight = false;
+    }
+  }
 
   const syncNavbar = () => {
     const st = getState();
@@ -66,14 +86,20 @@ export function wireSharedShell(getComputedTrades, signal) {
   const listen = (type, callback) =>
     document.addEventListener(type, callback, { signal });
   listen("open-new-trade", () => tradeModal?.openCreate());
-  listen("firebase-save", async () => {
-    try {
-      await saveFirebaseJournal(getState());
-      showNotification("Journal saved to Firebase.", "success");
-    } catch (err) {
-      showNotification(`Firebase save failed: ${err.message}`, "error");
-    }
+  listen("firebase-save", () => saveToFirebase());
+  const saveWhenLeaving = () => {
+    if (leftPage) return;
+    leftPage = true;
+    saveToFirebase(0);
+  };
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "hidden") saveWhenLeaving();
+    else leftPage = false;
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange, {
+    signal,
   });
+  window.addEventListener("pagehide", saveWhenLeaving, { signal });
   listen("toggle-theme", () => setTheme());
   listen("journal-change", (e) => setActiveJournal(e.detail.journalId));
   listen("open-backup", () =>

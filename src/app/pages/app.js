@@ -10,6 +10,7 @@ import {
   watchFirebaseAuth,
 } from "../core/firebase.js";
 import { showNotification } from "../utils/notifications.js";
+import { markFirebaseJournalCurrent } from "../core/firebase-save.js";
 
 function applyTheme(state) {
   const root = document.documentElement;
@@ -72,6 +73,7 @@ async function fetchAndSaveJournal() {
       throw new Error("Firebase returned an invalid journal database.");
     }
     importDatabase(JSON.stringify(database));
+    markFirebaseJournalCurrent();
     showNotification("Data fetched and saved successfully.", "success");
   } catch (error) {
     console.error("Firebase journal load failed:", error);
