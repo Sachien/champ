@@ -14,6 +14,7 @@
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "../core/columns-config.js";
 import "./app-current-sl-dialog.js";
 import { copyText } from "../utils/clipboard.js";
+import { showNotification } from "../utils/notifications.js";
 import { esc, formatDateDisplay, formatINR } from "../core/formatters.js";
 import {
   cellBackground,
@@ -179,8 +180,9 @@ class AppTradeTable extends HTMLElement {
       el.addEventListener("click", async (event) => {
         if (el.hasAttribute("data-edit-sl") && event.detail > 1) return;
         try {
-          await copyText(el.dataset.copyValue);
-          el.title = "Copied";
+          const value = el.dataset.copyValue?.replaceAll(",", "");
+          await copyText(value);
+          showNotification(`${value} copied to clipboard.`, "success");
         } catch (error) {
           console.error("Could not copy value", error);
         }
