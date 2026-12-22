@@ -20,7 +20,11 @@ import {
   todayISO,
 } from "../core/formatters.js";
 import { calculateBrokerage } from "../utils/trades.js";
-import { renderLegRows, renderTradeNotes } from "./trade-detail-rows.js";
+import {
+  renderLegRows,
+  renderTradeNotes,
+  renderTradeStatus,
+} from "./trade-detail-rows.js";
 
 class AppTradeDetailModal extends HTMLElement {
   open(trade, nav = { hasPrev: false, hasNext: false }) {
@@ -58,10 +62,10 @@ class AppTradeDetailModal extends HTMLElement {
             <div>
               <div class="flex items-center gap-2">
                 <h2 class="text-xl font-bold ${pnlCls}">${esc(t.symbol)}</h2>
-                <span class="px-2 py-0.5 rounded bg-gray-3 text-xs">${esc(t.type)} • ${esc(t.timeframe)}</span>
+                ${renderTradeStatus(t)}
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
               <button data-act="edit" class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs font-medium">Edit</button>
               <button data-act="archive" class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs font-medium">${t.archived ? "Unarchive" : "Archive"}</button>
               <button data-nav="prev" ${!this._nav.hasPrev ? "disabled" : ""} class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs disabled:opacity-40">Previous</button>

@@ -32,7 +32,7 @@ export function mountPage() {
   const ui = {
     search: "",
     quickFilter: "all",
-    sortRules: [],
+    sortRules: [{ column: "date", dir: "desc" }],
     ltpMap: {},
     computed: [],
   };
@@ -105,6 +105,14 @@ export function mountPage() {
   }
 
   function render() {
+    const sortRule = ui.sortRules[0];
+    const sortColumn = toolbar.querySelector('[data-role="sort-col"]');
+    const sortDirection = toolbar.querySelector('[data-role="sort-dir"]');
+    if (sortColumn && sortRule) sortColumn.value = sortRule.column;
+    if (sortDirection && sortRule) {
+      sortDirection.dataset.dir = sortRule.dir;
+      sortDirection.textContent = sortRule.dir === "desc" ? "Desc" : "Asc";
+    }
     syncNavbar();
     const st = getState();
     const journal = getActiveJournal(st);

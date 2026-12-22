@@ -50,3 +50,24 @@ export function renderTradeNotes(trade) {
       .join("") || '<div class="text-xs text-gray-11">No notes yet.</div>'
   );
 }
+
+export function renderTradeStatus(trade) {
+  const status =
+    trade.openQty > 0 ? `Open: ${formatINR(trade.openQty)}` : "Closed";
+  const breakeven = trade.outcome === "breakeven";
+  const symbol = String(trade.symbol || "").replace(/^NSE:/i, "");
+  const chartUrl = `https://in.tradingview.com/chart/?symbol=${encodeURIComponent(`NSE:${symbol}`)}`;
+  const breakevenBadge = breakeven
+    ? '<span class="px-2 py-0.5 rounded bg-gray-3 text-xs font-semibold">BREAKEVEN</span>'
+    : "";
+  const chartLink = `
+    <a href="${chartUrl}" target="_blank" rel="noopener noreferrer"
+      aria-label="Open ${esc(symbol)} chart in TradingView" title="Open chart in TradingView"
+      class="inline-flex h-6 w-6 items-center justify-center rounded text-gray-11 hover:bg-gray-a4 hover:text-gray-12"
+    ><svg viewBox="0 0 16 16" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M2 13.5h12M3.5 11V8m4 3V4m4 7V6"/><path d="m2.5 6 3-2 3 1 4-3"/>
+      </svg>
+    </a>`;
+  const direction = `<span class="px-2 py-0.5 rounded bg-gray-3 text-xs">${esc(trade.type)} • ${esc(trade.timeframe)}</span>`;
+  return `${direction}<span class="px-2 py-0.5 rounded bg-gray-3 text-xs">${status}</span>${breakevenBadge}${chartLink}`;
+}

@@ -35,11 +35,12 @@ export function mountPage() {
     sortRules: [],
     ltpMap: {},
     openRows: [],
+    allTrades: [],
   };
 
   const pageController = new AbortController();
   const { syncNavbar } = wireSharedShell(
-    () => ui.openRows,
+    () => ui.allTrades,
     pageController.signal,
   );
 
@@ -51,6 +52,7 @@ export function mountPage() {
     const allComputed = journal.trades.map((t) =>
       computeTradeMetrics(t, ltpMap, journal.ltpOverrides),
     );
+    ui.allTrades = allComputed;
     statCard.kpis = computePositionKPIs(allComputed);
 
     const openOnly = allComputed.filter((t) => t.openQty > 0 && !t.archived);

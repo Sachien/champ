@@ -81,6 +81,9 @@ export function formatTableCell(row, key) {
         ? "—"
         : `<button data-delta-details="${esc(row.id)}" class="underline decoration-dotted ${pnlCls(row[key])}" title="View Δ Changes calculation">${formatINR(row[key], 0)}</button>`;
     case "rr":
+      return row[key] === null
+        ? "—"
+        : `<span class="${row.outcome === "breakeven" ? "cj-pnl-neutral" : pnlCls(row[key])}">${formatR(row[key])}</span>`;
     case "openRiskR":
     case "unrealisedR":
       return row[key] === null
