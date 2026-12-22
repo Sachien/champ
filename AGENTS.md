@@ -18,7 +18,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ## 2. Folder Map & Architectural Rules
 
-- `src/index.html`, `src/trade.html`, `src/position-manager.html`, `src/summary.html` — Multi-page HTML entrypoints.
+- `src/index.html`, `src/trade.html`, `src/position-manager.html`, `src/summary.html`, `src/feed.html` — Multi-page HTML entrypoints.
 - `src/assets/styles/theme.css` — Light/dark Radix Sand & Gold CSS tokens (`--sand-*`, `--gold-*`, `--green-*`, `--red-*`, `--blue-*`, `--orange-*`) + dense grid styles (`.cj-grid`).
 - `src/assets/styles/tailwind-config.js` — Maps CSS custom properties into Tailwind `gray-*`, `accent-*`, `green-*`, `red-*`, `blue-*`, `orange-*`.
 - `src/app/core/` — Data, storage, market fetchers, and calculations (no DOM access).
@@ -139,6 +139,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ### Current UI Behavior
 
 - Trades and Positions have sortable columns; Date ascending is the default. Positions sorts its open, unarchived trades. The Summary page uses its period tabs instead.
+- Feed derives events from existing trade legs without adding data to the journal JSON. The first entry is Trade Opened, later entries are Pyramid, and exits are Partial Exit or Close Trade based on remaining quantity. Its event filters toggle these four types, and View Details opens the existing trade detail modal.
 - In Positions, the Trading Days cell is highlighted when `tradingDays >= 5` and `openPct === 100`. The Open Risk R cell is highlighted when `unrealisedR > 1` and `openRisk < 0`. URM is green when `unrealisedR >= 4` and `openPct === 100`, and red when `unrealisedR <= -1`. Highlights are applied to `<td>` cells using theme CSS variables.
 - In the Trades page, CSV export includes all `TRADE_GRID_COLUMNS`, even hidden columns, plus the pinned Symbol and Net Profit columns. Exported values use table-style number/date formatting and reflect the currently filtered rows.
 - In the trade table, clicking 1R copies its displayed value. Clicking Current SL copies its displayed value; double-clicking Current SL opens the editor.

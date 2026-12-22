@@ -49,6 +49,14 @@ const routes = {
       '<section class="flex-1 min-h-0"><app-summary-matrix></app-summary-matrix></section>',
     load: () => import("./summary.page.js"),
   },
+  "/feed.html": {
+    active: "feed",
+    title: "Trade Feed | Champion Journal",
+    mode: "feed",
+    toolbar: false,
+    content: '<section id="view-slot" class="flex-1 min-h-0"></section>',
+    load: () => import("./feed.page.js"),
+  },
 };
 
 const navbar = document.querySelector("app-navbar");
@@ -125,7 +133,9 @@ function currentRoute() {
       ? "/trade.html"
       : requested === "summary"
         ? "/summary.html"
-        : "/position-manager.html";
+        : requested === "feed"
+          ? "/feed.html"
+          : "/position-manager.html";
   const pathname = window.location.pathname.split("/").pop();
   if (!pathname || pathname === "index.html") return routes[fromQuery];
   return routeFromPath(pathname) || routes["/position-manager.html"];
@@ -142,7 +152,7 @@ async function renderRoute() {
   const route = currentRoute();
   navbar.setAttribute("active", route.active);
   document.title = route.title;
-  main.innerHTML = `<app-toolbar mode="${route.mode}"></app-toolbar>${route.content}`;
+  main.innerHTML = `${route.toolbar === false ? "" : `<app-toolbar mode="${route.mode}"></app-toolbar>`}${route.content}`;
   if (route.active === "positions") main.classList.add("pt-2");
   else main.classList.remove("pt-2");
   const module = await route.load();

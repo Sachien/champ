@@ -18,6 +18,7 @@ const NAV_LINKS = [
   { key: "trades", label: "Trades", href: "./trade.html" },
   { key: "positions", label: "Positions", href: "./position-manager.html" },
   { key: "summary", label: "Summary", href: "./summary.html" },
+  { key: "feed", label: "Feed", href: "./feed.html" },
 ];
 
 class AppNavbar extends HTMLElement {
