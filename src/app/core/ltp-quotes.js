@@ -1,0 +1,92 @@
+/**
+ * Resolves a transient quote or the newest entry in a symbol's dated LTP map.
+ * @returns {{ ltp: number, date?: string }|null}
+ */
+export function getLatestLtpQuote(value) {
+  if (typeof value === "number" && Number.isFinite(value))
+    return { ltp: value };
+  if (
+    value?.ltp !== undefined &&
+    value.ltp !== null &&
+    Number.isFinite(Number(value.ltp))
+  )
+    return {
+      ...value,
+      date: value.date || value.updatedAt?.slice(0, 10),
+    };
+  const latest = Object.entries(value || {})
+    .filter(
+      ([date, price]) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+        price !== null &&
+        Number.isFinite(Number(price)),
+    )
+    .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))[0];
+  return latest ? { ltp: Number(latest[1]), date: latest[0] } : null;
+}
+
+/**
+ * Returns the sources and gross value change across the two latest price dates.
+ * Includes dated trade entries and exits; charges are excluded.
+ * @returns {{ delta: number, previous: { date: string, price: number, source: string }, latest: { date: string, price: number, source: string } }|null}
+ */
+export function getTradeLtpDeltaDetails(trade, ltpMap = {}, ltpOverrides = {}) {
+  const snapshots = ltpMap[trade.symbol] || {};
+  const overrides = ltpOverrides[trade.symbol] || {};
+  const priceForDate = (date) => Number(overrides[date] ?? snapshots[date]);
+  const dates = [
+    ...new Set([...Object.keys(snapshots), ...Object.keys(overrides)]),
+  ]
+    .filter(
+      (date) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(priceForDate(date)),
+    )
+    .sort((dateA, dateB) => dateB.localeCompare(dateA))
+    .slice(0, 2);
+  if (dates.length < 2) return null;
+
+  const [latestDate, previousDate] = dates;
+  const latestPrice = priceForDate(latestDate);
+  const previousPrice = priceForDate(previousDate);
+
+  const previousQty = (trade.legs || []).reduce(
+    (qty, leg) =>
+      leg.date <= previousDate
+        ? qty +
+          (leg.side === "ENTRY" ? Number(leg.qty || 0) : -Number(leg.qty || 0))
+        : qty,
+    0,
+  );
+  let laterEntryCost = 0;
+  let laterExitValue = 0;
+  let latestQty = 0;
+  for (const leg of trade.legs || []) {
+    const qty = Number(leg.qty || 0);
+    if (leg.date > previousDate && leg.date <= latestDate) {
+      if (leg.side === "ENTRY") laterEntryCost += qty * Number(leg.price);
+      else laterExitValue += qty * Number(leg.price);
+      latestQty += leg.side === "ENTRY" ? qty : -qty;
+    }
+  }
+  latestQty += previousQty;
+  const direction = trade.type === "Short" ? -1 : 1;
+  const delta =
+    direction *
+    (Math.max(0, latestQty) * latestPrice +
+      laterExitValue -
+      laterEntryCost -
+      previousQty * previousPrice);
+  return {
+    delta,
+    previous: {
+      date: previousDate,
+      price: previousPrice,
+      source: overrides[previousDate] !== undefined ? "Override" : "LTP",
+    },
+    latest: {
+      date: latestDate,
+      price: latestPrice,
+      source: overrides[latestDate] !== undefined ? "Override" : "LTP",
+    },
+  };
+}

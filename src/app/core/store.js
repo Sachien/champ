@@ -129,26 +129,66 @@ export function addTradeNote(tradeId, text) {
   });
 }
 
-/** @param {string} symbol @param {number} price */
+/**
+ * Updates today's dated manual override, retaining the latest earlier value.
+ * Setting price to zero removes all dated overrides for the symbol.
+ * @param {string} symbol
+ * @param {number} price
+ */
 export function setLtpOverride(symbol, price) {
   withJournal((j) => {
     const override = Number(price);
     j.ltpOverrides ||= {};
     if (override === 0) delete j.ltpOverrides[symbol];
-    else j.ltpOverrides[symbol] = override;
+    else {
+      const today = todayISO();
+      const previous = Object.entries(j.ltpOverrides[symbol] || {})
+        .filter(
+          ([date, value]) => date < today && Number.isFinite(Number(value)),
+        )
+        .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))[0];
+      j.ltpOverrides[symbol] = {
+        ...(previous ? { [previous[0]]: Number(previous[1]) } : {}),
+        [today]: override,
+      };
+    }
   });
 }
 
 /** @param {Record<string, { ltp: number }>} ltpMap */
 export function setLtpMap(ltpMap) {
   const today = todayISO();
+  const yesterday = new Date(`${today}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const yesterdayISO = yesterday.toISOString().slice(0, 10);
+  const imported = normalizeLtpMapKeys(ltpMap);
   withJournal((j) => {
-    j.ltpMap = Object.fromEntries(
-      Object.entries(normalizeLtpMapKeys(ltpMap)).map(([symbol, quote]) => [
-        symbol,
-        { ltp: Number(quote.ltp), date: today },
-      ]),
-    );
+    const current = normalizeLtpMapKeys(j.ltpMap);
+    const next = {};
+    const symbols = new Set([
+      ...Object.keys(current),
+      ...Object.keys(imported),
+    ]);
+    for (const symbol of symbols) {
+      const prices = current[symbol] || {};
+      const existing = Object.entries(prices)
+        .filter(
+          ([date, price]) =>
+            /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Number(price)),
+        )
+        .sort(([dateA], [dateB]) => dateB.localeCompare(dateA));
+      const quote = imported[symbol];
+      if (quote) {
+        const prior = existing.find(([date]) => date < today);
+        next[symbol] = {
+          ...(prior ? { [prior[0]]: Number(prior[1]) } : {}),
+          [today]: Number(quote.ltp),
+        };
+      } else if (existing[0]?.[0] >= yesterdayISO) {
+        next[symbol] = Object.fromEntries(existing.slice(0, 2));
+      }
+    }
+    j.ltpMap = next;
   });
 }
 

@@ -21,7 +21,7 @@ export function normalizeLtpMapKeys(ltpMap) {
   );
 }
 
-/** Normalizes legacy LTP keys and quote fields. */
+/** Preserved v4 migration: normalizes legacy LTP keys and quote fields. */
 function migrateLtpMaps(database) {
   let changed = false;
   for (const journal of database.journals || []) {
@@ -45,6 +45,65 @@ function migrateLtpMaps(database) {
   return changed;
 }
 
+/** v5-to-v6 migration: converts `{ ltp, date }` to a two-date price map. */
+function migrateLtpHistory(database) {
+  let changed = false;
+  for (const journal of database.journals || []) {
+    const nextMap = {};
+    for (const [symbol, quote] of Object.entries(journal.ltpMap || {})) {
+      if (Number.isFinite(Number(quote?.ltp))) {
+        const date = quote.date || new Date().toISOString().slice(0, 10);
+        nextMap[symbol] = { [date]: Number(quote.ltp) };
+      } else if (quote && typeof quote === "object") {
+        const prices = Object.entries(quote)
+          .filter(
+            ([date, price]) =>
+              /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+              Number.isFinite(Number(price)),
+          )
+          .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))
+          .slice(0, 2);
+        if (prices.length) nextMap[symbol] = Object.fromEntries(prices);
+      }
+    }
+    if (JSON.stringify(journal.ltpMap || {}) !== JSON.stringify(nextMap))
+      changed = true;
+    journal.ltpMap = nextMap;
+  }
+  return changed;
+}
+
+/** v6-to-v7 migration: converts flat LTP overrides to a dated price map. */
+function migrateLtpOverrideHistory(database) {
+  let changed = false;
+  for (const journal of database.journals || []) {
+    const oldOverrides = journal.ltpOverrides || {};
+    const nextOverrides = {};
+    for (const [symbol, override] of Object.entries(oldOverrides)) {
+      if (override !== null && Number.isFinite(Number(override))) {
+        nextOverrides[symbol] = {
+          [new Date().toISOString().slice(0, 10)]: Number(override),
+        };
+      } else if (override && typeof override === "object") {
+        const prices = Object.entries(override)
+          .filter(
+            ([date, price]) =>
+              /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+              price !== null &&
+              Number.isFinite(Number(price)),
+          )
+          .sort(([dateA], [dateB]) => dateB.localeCompare(dateA))
+          .slice(0, 2);
+        if (prices.length) nextOverrides[symbol] = Object.fromEntries(prices);
+      }
+    }
+    if (JSON.stringify(oldOverrides) !== JSON.stringify(nextOverrides))
+      changed = true;
+    journal.ltpOverrides = nextOverrides;
+  }
+  return changed;
+}
+
 /** Removes the local storage key used by the retired previous-LTP feature. */
 function removeRetiredPreviousLtpStorage(storageKey) {
   try {
@@ -54,9 +113,20 @@ function removeRetiredPreviousLtpStorage(storageKey) {
   }
 }
 
-/** Calls the supported migrations; retired migration functions can be removed here. */
-export function migrateJournalDatabase(database, storageKey) {
-  const changed = migrateLtpMaps(database);
+/** Runs every intervening migration in order, including skipped-version upgrades. */
+export function migrateJournalDatabase(database, storageKey, currentVersion) {
+  let sourceVersion = Number(database.version || 0);
+  let changed = sourceVersion < currentVersion;
+  const migrations = {
+    5: migrateLtpMaps,
+    6: migrateLtpHistory,
+    7: migrateLtpOverrideHistory,
+  };
+  while (sourceVersion < currentVersion) {
+    sourceVersion += 1;
+    const migrate = migrations[sourceVersion];
+    if (migrate) changed = migrate(database) || changed;
+  }
   removeRetiredPreviousLtpStorage(storageKey);
   return changed;
 }

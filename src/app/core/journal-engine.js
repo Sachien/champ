@@ -1,14 +1,15 @@
 import { computeSummaryMatrix } from "./summary-engine.js";
 import { todayISO } from "./formatters.js";
 import { getDaysAndTradingDays } from "../utils/dates.js";
+import { getLatestLtpQuote, getTradeLtpDeltaDetails } from "./ltp-quotes.js";
 
 export { computeSummaryMatrix };
 
 /**
  * Pure trade calculator computing all metrics for /trade and /position-manager.
  * @param {import('./journal-storage.js').TradeRecord} trade
- * @param {Record<string, { ltp: number, prevClose: number }>} [ltpMap={}]
- * @param {Record<string, number>} [ltpOverrides={}]
+ * @param {Record<string, Record<string, number>|{ ltp: number }>} [ltpMap={}]
+ * @param {Record<string, Record<string, number>|number>} [ltpOverrides={}]
  * @param {string} [refDate='2026-12-09']
  * @returns {Object}
  */
@@ -72,15 +73,16 @@ export function computeTradeMetrics(
       ? ((dir * (avgExit - avgEntry)) / avgEntry) * 100
       : null;
 
-  const importedQuote = ltpMap[trade.symbol];
+  const importedQuote = getLatestLtpQuote(ltpMap[trade.symbol]);
+  const overrideQuote = getLatestLtpQuote(ltpOverrides[trade.symbol]);
   const quote = importedQuote || { ltp: avgEntry, prevClose: avgEntry };
-  const cmpSource =
-    ltpOverrides[trade.symbol] !== undefined
-      ? "override"
-      : importedQuote
-        ? "importedQuote"
-        : "avgEntry";
-  const cmp = Number(ltpOverrides[trade.symbol] ?? quote.ltp);
+  const cmpSource = overrideQuote
+    ? "override"
+    : importedQuote
+      ? "importedQuote"
+      : "avgEntry";
+  const cmpDate = overrideQuote?.date || importedQuote?.date || null;
+  const cmp = Number(overrideQuote?.ltp ?? quote.ltp);
   const changePct =
     trade.type === "Short"
       ? cmp > 0
@@ -100,6 +102,7 @@ export function computeTradeMetrics(
     trade.type === "Short"
       ? avgEntry - (initialSl - avgEntry)
       : avgEntry + (avgEntry - initialSl);
+  const deltaDetails = getTradeLtpDeltaDetails(trade, ltpMap, ltpOverrides);
 
   let outcome = "open";
   if (isClosed) {
@@ -134,7 +137,10 @@ export function computeTradeMetrics(
     netProfit,
     cmp,
     cmpSource,
+    cmpDate,
     changePct,
+    deltaChanges: deltaDetails?.delta ?? null,
+    deltaChangeDetails: deltaDetails,
     exposure,
     openRisk,
     openRiskR,

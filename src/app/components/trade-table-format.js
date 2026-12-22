@@ -57,7 +57,7 @@ export function formatTableCell(row, key) {
     case "currentSl":
       return `<button data-edit-sl="${row.id}" data-copy-value="${formatPrice(row.currentSl)}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Click to copy Current SL; double-click to edit">${formatPrice(row.currentSl)}</button>`;
     case "cmp":
-      return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" class="underline decoration-dotted hover:text-accent-11" title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
+      return `<button data-edit-cmp="${esc(row.symbol)}" data-val="${row.cmp}" data-source="${row.cmpSource}" data-date="${esc(row.cmpDate || "")}" class="underline decoration-dotted hover:text-accent-11" title="Edit Current Market Price">${formatPrice(row.cmp)}</button>`;
     case "slPct":
     case "exitPct":
     case "openPct":
@@ -76,6 +76,10 @@ export function formatTableCell(row, key) {
     case "unrealisedProfit":
     case "netProfit":
       return `<span class="${pnlCls(row[key])}">${formatINR(row[key], 0)}</span>`;
+    case "deltaChanges":
+      return row[key] === null
+        ? "—"
+        : `<button data-delta-details="${esc(row.id)}" class="underline decoration-dotted ${pnlCls(row[key])}" title="View Δ Changes calculation">${formatINR(row[key], 0)}</button>`;
     case "rr":
     case "openRiskR":
     case "unrealisedR":

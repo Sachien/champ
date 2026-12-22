@@ -80,6 +80,11 @@ export function mountPage() {
     ui.sortRules = [e.detail];
     render();
   });
+  document.addEventListener(
+    "open-delta-details",
+    (event) => settingsPop.openDeltaDetails(event.detail),
+    { signal: pageController.signal },
+  );
   toolbar.addEventListener("open-settings", () => {
     const st = getState();
     settingsPop.openColumns({

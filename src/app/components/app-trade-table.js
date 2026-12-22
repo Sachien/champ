@@ -9,11 +9,12 @@
  * - selection-change: { detail: { ids } }
  * - inline-edit-sl: { detail: { id, currentSl } }
  * - inline-edit-cmp: { detail: { symbol, cmp } }
+ * - open-delta-details: { detail: { symbol, details } }
  */
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "../core/columns-config.js";
 import "./app-current-sl-dialog.js";
 import { copyText } from "../utils/clipboard.js";
-import { esc, formatINR } from "../core/formatters.js";
+import { esc, formatDateDisplay, formatINR } from "../core/formatters.js";
 import {
   cellBackground,
   formatTableCell,
@@ -128,6 +129,22 @@ class AppTradeTable extends HTMLElement {
         ),
       );
     });
+    this.querySelectorAll("[data-delta-details]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const row = rows.find((item) => item.id === el.dataset.deltaDetails);
+        if (!row?.deltaChangeDetails) return;
+        this.dispatchEvent(
+          new CustomEvent("open-delta-details", {
+            bubbles: true,
+            composed: true,
+            detail: {
+              symbol: row.symbol,
+              details: row.deltaChangeDetails,
+            },
+          }),
+        );
+      });
+    });
     this.querySelector("[data-sel-all]")?.addEventListener("change", (e) => {
       this._selected = e.target.checked
         ? new Set(rows.map((r) => r.id))
@@ -189,8 +206,14 @@ class AppTradeTable extends HTMLElement {
     });
     this.querySelectorAll("[data-edit-cmp]").forEach((el) => {
       el.addEventListener("click", () => {
+        const source =
+          el.dataset.source === "override"
+            ? "LTP override"
+            : el.dataset.source === "importedQuote"
+              ? "Imported LTP"
+              : "Average entry fallback";
         const next = window.prompt(
-          `Update CMP for ${el.dataset.editCmp} (₹):`,
+          `Current CMP for ${el.dataset.editCmp}: ₹${el.dataset.val}\nSource: ${source}\nDate: ${formatDateDisplay(el.dataset.date)}\n\nEnter a new CMP (₹):`,
           el.dataset.val,
         );
         if (next !== null && !Number.isNaN(Number(next))) {

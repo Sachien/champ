@@ -76,6 +76,13 @@ export const PM_GRID_COLUMNS = [
   { key: "oneR", label: "1R", align: "right", mono: true },
   { key: "cmp", label: "CMP", align: "right", mono: true },
   { key: "changePct", label: "Change %", align: "right", mono: true },
+  {
+    key: "deltaChanges",
+    label: "Δ Changes",
+    description: "Gross value change across two latest dates",
+    align: "right",
+    mono: true,
+  },
   { key: "netProfit", label: "Net Profit", align: "right", mono: true },
   { key: "tags", label: "Tags", align: "left" },
   { key: "recentNote", label: "Recent Note", align: "left" },

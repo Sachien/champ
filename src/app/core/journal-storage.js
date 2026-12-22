@@ -10,7 +10,7 @@ export {
   DEFAULT_PM_COLUMNS,
 } from "./journal-defaults.js";
 
-const version = 4;
+const version = 7;
 const keyPrefix = "champion_journal_db_v";
 export const STORAGE_KEY = `${keyPrefix}${version}`;
 export const BACKUP_STORAGE_KEY = `${STORAGE_KEY}_backups`;
@@ -71,8 +71,8 @@ function saveBackupThrottled() {
  * @property {TradeRecord[]} trades
  * @property {string[]} tags
  * @property {AdjustmentEntry[]} adjustments
- * @property {Record<string, number>} ltpOverrides
- * @property {Record<string, { ltp: number, date: string }>} ltpMap
+ * @property {Record<string, Record<string, number>>} ltpOverrides
+ * @property {Record<string, Record<string, number>>} ltpMap
  */
 
 /**
@@ -98,16 +98,18 @@ export function loadJournalDB() {
   try {
     const raw = readStoredJournalJSON(keyPrefix, version);
     let parsed = JSON.parse(raw);
+    let created = false;
     if (!parsed?.journals?.length) {
       parsed = createDefaultJournalDB();
-      saveJournalDB(parsed);
+      created = true;
     }
 
-    if (migrateJournalDatabase(parsed, STORAGE_KEY)) saveJournalDB(parsed);
+    const migrated = migrateJournalDatabase(parsed, STORAGE_KEY, version);
+    if (created || migrated) saveJournalDB(parsed);
     return parsed;
   } catch {
     const fresh = createDefaultJournalDB();
-    migrateJournalDatabase(fresh, STORAGE_KEY);
+    migrateJournalDatabase(fresh, STORAGE_KEY, version);
     return fresh;
   }
 }
@@ -196,7 +198,7 @@ export function importJournalJSON(jsonString) {
       "Invalid Champion Journal JSON schema: missing journals array.",
     );
   }
-  migrateJournalDatabase(parsed, STORAGE_KEY);
+  migrateJournalDatabase(parsed, STORAGE_KEY, version);
   saveJournalDB(parsed);
   return parsed;
 }
@@ -207,6 +209,7 @@ export function importJournalJSON(jsonString) {
  */
 export function resetJournalDB() {
   const fresh = createDefaultJournalDB();
+  migrateJournalDatabase(fresh, STORAGE_KEY, version);
   saveJournalDB(fresh);
   return fresh;
 }

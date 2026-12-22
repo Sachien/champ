@@ -1,4 +1,5 @@
 import { MOCK_TRADES, MOCK_LTP_MAP } from "./mock-data.js";
+import { todayISO } from "./formatters.js";
 
 export const DEFAULT_TRADE_COLUMNS = [
   "sno",
@@ -44,14 +45,16 @@ export const DEFAULT_PM_COLUMNS = [
   "netProfit",
   "cmp",
   "changePct",
+  "deltaChanges",
   "unrealisedProfit",
   "unrealisedR",
 ];
 
 /** Creates the seeded single-JSON journal database. */
 export function createDefaultJournalDB() {
+  const today = todayISO();
   return {
-    version: 4,
+    version: 7,
     activeJournalId: "journal-sachin",
     settings: {
       theme: "light",
@@ -90,7 +93,12 @@ export function createDefaultJournalDB() {
           },
         ],
         ltpOverrides: {},
-        ltpMap: structuredClone(MOCK_LTP_MAP),
+        ltpMap: Object.fromEntries(
+          Object.entries(MOCK_LTP_MAP).map(([symbol, quote]) => [
+            symbol,
+            { [today]: quote.ltp },
+          ]),
+        ),
       },
     ],
   };

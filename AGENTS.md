@@ -23,6 +23,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - `src/assets/styles/tailwind-config.js` — Maps CSS custom properties into Tailwind `gray-*`, `accent-*`, `green-*`, `red-*`, `blue-*`, `orange-*`.
 - `src/app/core/` — Data, storage, market fetchers, and calculations (no DOM access).
 - `src/app/core/journal-migrations.js` — Database migrations, legacy-key lookup, and persistence input normalization.
+- `src/app/core/ltp-quotes.js` — Pure dated LTP and override lookup and delta calculation helpers.
 - `src/app/core/firebase.js` — Firebase SDK loading, Google auth, and explicit Realtime Database reads/writes.
 - `src/app/core/journal-defaults.js` — Seed database and default visible-column sets.
 - `src/app/components/` — Native Web Components (`<app-*>`) and focused view/format helpers. Components may own transient UI state; persistent journal data belongs in the store.
@@ -31,8 +32,8 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ### Non-Negotiable Rules
 
-1. **Zero Custom Backend**: Trade metrics, P&L, R-multiples, open risk, and exposure run in `src/app/core/journal-engine.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
-2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v4`). The latest 25 valid save snapshots are retained under `champion_journal_db_v4_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. The loader reads v4 keys only; older keys are left untouched.
+1. **Zero Custom Backend**: `src/app/core/journal-engine.js` calculates trade metrics, P&L, R-multiples, open risk, and exposure using pure helpers from `src/app/core/ltp-quotes.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
+2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v7`). The latest 25 valid save snapshots are retained under `champion_journal_db_v7_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. Legacy database keys are read through the migration module and written to the current v7 key after migration.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes come from the navbar Save action or a page-hidden/page-exit save, require an authenticated user plus Firebase write permission, and skip a database JSON identical to the last successful save.
 5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
@@ -45,7 +46,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ```json
 {
   "activeJournalId": "journal-sachin",
-  "version": 4,
+  "version": 7,
   "lastSavedAt": "12/18/2026, 5:30:00 PM",
   "settings": {
     "theme": "light",
@@ -88,11 +89,16 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
           "amount": -450
         }
       ],
-      "ltpOverrides": {},
+      "ltpOverrides": {
+        "INFY": {
+          "2026-12-21": 1260,
+          "2026-12-22": 1268.5
+        }
+      },
       "ltpMap": {
         "ICICIBANK": {
-          "ltp": 1657.9,
-          "date": "2026-12-21"
+          "2026-12-21": 1657.9,
+          "2026-12-22": 1661.2
         }
       }
     }
@@ -120,7 +126,10 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - **`src/app/core/firebase.js`**: `fetchFirebaseJournal()`, `saveFirebaseJournal(database)`, `signInToFirebase()`, `signOutFromFirebase()`, `watchFirebaseAuth(listener)`. Reads the configured Realtime Database root; writes are explicit and require a signed-in user.
 - **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
-- CMP prefers a manual override, then a symbol-keyed quote, then average entry. Setting an override to `0` deletes it.
+- CMP prefers the latest dated manual override, then the latest dated symbol quote, then average entry. Each symbol retains at most two dated override prices. Setting an override to `0` deletes all dated overrides for that symbol.
+- The Positions **Δ Changes** column compares the two latest dates present in either the LTP map or override map, with dated overrides taking priority. It includes entries and exits between those dates and excludes charges. Fewer than two effective price dates displays `—`.
+- Clicking a numeric **Δ Changes** value opens a dialog with both dates, the selected prices, and whether each price came from an imported LTP or a manual override.
+- Clicking CMP shows its current value, source, and date in the edit prompt.
   - Change % is based on average entry and CMP: Long = `(CMP - avgEntry) / avgEntry * 100`; Short = `(avgEntry - CMP) / CMP * 100`. It does not use `prevClose`.
   - `filterTrades(trades, { search, quickFilter, tag, includeArchived })`
   - `sortTrades(trades, [{ column, dir }])`
@@ -144,7 +153,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ### LTP Import Flow
 
-The navbar LTP button builds a market quote URL from the current page's open positions and opens it in a new tab. Paste that tab's JSON response into the LTP import dialog to save `close` as `ltp` in the active journal's `ltpMap`. Each import replaces the previous snapshot, removing older quotes and symbols no longer present. The saved map is consumed by the Trades, Positions, and Summary pages. Without an external market API configured, `fetchLTPs()` uses deterministic mock quotes; these are placeholders, not live market prices.
+The navbar LTP button builds a market quote URL from the current page's open positions and opens it in a new tab. Paste that tab's JSON response into the LTP import dialog. The active journal stores up to two dated LTP values per symbol: the new value is saved under today's date and the most recent earlier value is retained. Symbols absent from the import are kept while their latest quote is today or yesterday, then removed when older. The saved map is consumed by Trades, Positions, and Summary. Without an external market API configured, `fetchLTPs()` uses deterministic mock quotes; these are placeholders, not live market prices.
 
 ---
 
@@ -152,15 +161,15 @@ The navbar LTP button builds a market quote URL from the current page's open pos
 
 See `README.md` for the GitHub-facing project overview, local setup, production build, data privacy, and deployment instructions. This handoff guide records implementation details and current behavior.
 
-| Tag                        | File                        | Attributes / Props                                                                                           | Custom Events                                                                                               |
-| :------------------------- | :-------------------------- | :----------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-id`, `theme`, `firebase-user`; Prop: `.journals = Array<Object>`                    | `open-new-trade`, `journal-change`, `toggle-theme`, `open-backup`, `open-ltp`, `firebase-save`, `firebase-login`, `firebase-logout` |
-| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`                                                | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help` |
-| `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                                               | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`                                       |
-| `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                                  | —                                                                                                           |
-| `<app-summary-matrix>`     | `app-summary-matrix.js`     | Prop: `.matrix = { periods, sections }`                                                                      | `open-adjustments`                                                                                          |
-| `<app-trade-modal>`        | `app-trade-modal.js`        | Methods: `openCreate()`, `openEdit(trade)`                                                                   | `save-trade`                                                                                                |
-| `<app-trade-detail-modal>` | `app-trade-detail-modal.js` | Method: `open(trade, { hasPrev, hasNext })`                                                                  | `nav-trade`, `edit-trade`, `archive-trade`, `add-leg`, `delete-leg`, `add-note`                             |
-| `<app-settings-popover>`   | `app-settings-popover.js`   | Methods: `openColumns(...)`, `openBackup(...)`, `openAdjustments(...)`, `openLtpImport(count)`, `openHelp()` | `columns-change`, `import-json`, `import-ltp`, `reset-db`, `add-adjustment`, `delete-adjustment`            |
+| Tag                        | File                        | Attributes / Props                                                                                                                    | Custom Events                                                                                                                       |
+| :------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------- |
+| `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-id`, `theme`, `firebase-user`; Prop: `.journals = Array<Object>`                                            | `open-new-trade`, `journal-change`, `toggle-theme`, `open-backup`, `open-ltp`, `firebase-save`, `firebase-login`, `firebase-logout` |
+| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`                                                                         | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help`                         |
+| `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                                                                        | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`, `open-delta-details`                                         |
+| `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                                                           | —                                                                                                                                   |
+| `<app-summary-matrix>`     | `app-summary-matrix.js`     | Prop: `.matrix = { periods, sections }`                                                                                               | `open-adjustments`                                                                                                                  |
+| `<app-trade-modal>`        | `app-trade-modal.js`        | Methods: `openCreate()`, `openEdit(trade)`                                                                                            | `save-trade`                                                                                                                        |
+| `<app-trade-detail-modal>` | `app-trade-detail-modal.js` | Method: `open(trade, { hasPrev, hasNext })`                                                                                           | `nav-trade`, `edit-trade`, `archive-trade`, `add-leg`, `delete-leg`, `add-note`                                                     |
+| `<app-settings-popover>`   | `app-settings-popover.js`   | Methods: `openColumns(...)`, `openBackup(...)`, `openAdjustments(...)`, `openLtpImport(count)`, `openDeltaDetails(...)`, `openHelp()` | `columns-change`, `import-json`, `import-ltp`, `reset-db`, `add-adjustment`, `delete-adjustment`                                    |
 
 `showNotification(message, type = "warning", timeout = 3000)` from `src/app/utils/notifications.js` displays a themed notification. Supported types are `success`, `error`, and `warning`; use timeout `0` to keep it open until the user dismisses it.
