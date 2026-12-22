@@ -23,9 +23,7 @@ import {
   importDatabase,
   resetDatabase,
   setLtpMap,
-  importPreviousLtpMap,
 } from "../core/store.js";
-import { getPreviousLtpMap } from "../core/ltp-storage.js";
 import {
   exportJournalJSON,
   exportBackupsJSON,
@@ -104,12 +102,6 @@ export function wireSharedShell(getComputedTrades, signal) {
   listen("journal-change", (e) => setActiveJournal(e.detail.journalId));
   listen("open-backup", () =>
     settingsPop?.openBackup(exportJournalJSON(), exportBackupsJSON()),
-  );
-  listen("open-ltp-data", () =>
-    settingsPop?.openLtpData(getPreviousLtpMap(getActiveJournal().id)),
-  );
-  listen("import-previous-ltp", (event) =>
-    importPreviousLtpMap(event.detail.ltpMap),
   );
   listen("open-ltp", () => {
     const tickers = [];

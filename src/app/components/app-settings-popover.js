@@ -6,7 +6,6 @@ import { esc } from "../core/formatters.js";
 import { openColumns } from "./settings-columns.js";
 import { openBackup } from "./settings-backup.js";
 import { openLtpImport } from "./settings-ltp-import.js";
-import { openLtpData } from "./settings-ltp-data.js";
 import { openAdjustments } from "./settings-adjustments.js";
 import { openHelp } from "./settings-help.js";
 
@@ -45,10 +44,6 @@ class AppSettingsPopover extends HTMLElement {
 
   openLtpImport(openPositionCount) {
     openLtpImport(this, openPositionCount);
-  }
-
-  openLtpData(previousLtpMap) {
-    openLtpData(this, previousLtpMap);
   }
 
   openAdjustments(adjustments) {
