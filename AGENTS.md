@@ -127,7 +127,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
 - CMP prefers the latest dated manual override, then the latest dated symbol quote, then average entry. Each symbol retains at most two dated override prices. Setting an override to `0` deletes all dated overrides for that symbol.
-- The Positions **Δ Changes** column compares the two latest dates present in either the LTP map or override map, with dated overrides taking priority. It includes entries and exits between those dates and excludes charges. Fewer than two effective price dates displays `—`.
+- The Positions **Δ Changes** column compares the two latest dates present in either the LTP map or override map, with dated overrides taking priority. It includes entries and exits between those dates and excludes charges. A trade must have open quantity on the earlier price date; fewer than two effective price dates or no earlier open quantity displays `—`.
 - Clicking a numeric **Δ Changes** value opens a dialog with both dates, the selected prices, and whether each price came from an imported LTP or a manual override.
 - Clicking CMP shows its current value, source, and date in the edit prompt.
   - Change % is based on average entry and CMP: Long = `(CMP - avgEntry) / avgEntry * 100`; Short = `(avgEntry - CMP) / CMP * 100`. It does not use `prevClose`.

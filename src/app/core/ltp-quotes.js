@@ -26,8 +26,8 @@ export function getLatestLtpQuote(value) {
 }
 
 /**
- * Returns the sources and gross value change across the two latest price dates.
- * Includes dated trade entries and exits; charges are excluded.
+ * Returns the gross value change when quantity was held on the earlier price date.
+ * Includes dated trade entries and exits between snapshots; charges are excluded.
  * @returns {{ delta: number, previous: { date: string, price: number, source: string }, latest: { date: string, price: number, source: string } }|null}
  */
 export function getTradeLtpDeltaDetails(trade, ltpMap = {}, ltpOverrides = {}) {
@@ -57,6 +57,8 @@ export function getTradeLtpDeltaDetails(trade, ltpMap = {}, ltpOverrides = {}) {
         : qty,
     0,
   );
+  if (previousQty <= 0) return null;
+
   let laterEntryCost = 0;
   let laterExitValue = 0;
   let latestQty = 0;
