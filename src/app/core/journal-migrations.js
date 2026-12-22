@@ -1,3 +1,5 @@
+import { todayISO } from "./formatters.js";
+
 /** Finds the newest available stored journal JSON, including supported old keys. */
 export function readStoredJournalJSON(keyPrefix, currentVersion) {
   for (
@@ -35,7 +37,7 @@ function migrateLtpMaps(database) {
             symbol,
             {
               ltp: Number(quote?.ltp),
-              date: quote?.date || new Date().toISOString().slice(0, 10),
+              date: quote?.date || todayISO(),
             },
           ];
         },
@@ -52,7 +54,7 @@ function migrateLtpHistory(database) {
     const nextMap = {};
     for (const [symbol, quote] of Object.entries(journal.ltpMap || {})) {
       if (Number.isFinite(Number(quote?.ltp))) {
-        const date = quote.date || new Date().toISOString().slice(0, 10);
+        const date = quote.date || todayISO();
         nextMap[symbol] = { [date]: Number(quote.ltp) };
       } else if (quote && typeof quote === "object") {
         const prices = Object.entries(quote)
@@ -82,7 +84,7 @@ function migrateLtpOverrideHistory(database) {
     for (const [symbol, override] of Object.entries(oldOverrides)) {
       if (override !== null && Number.isFinite(Number(override))) {
         nextOverrides[symbol] = {
-          [new Date().toISOString().slice(0, 10)]: Number(override),
+          [todayISO()]: Number(override),
         };
       } else if (override && typeof override === "object") {
         const prices = Object.entries(override)

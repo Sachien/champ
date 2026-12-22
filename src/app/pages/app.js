@@ -109,6 +109,7 @@ document.addEventListener("firebase-login", async () => {
   }
 });
 document.addEventListener("firebase-logout", async () => {
+  if (!window.confirm("Are you sure you want to sign out of Firebase?")) return;
   try {
     await signOutFromFirebase();
     showNotification("Successfully signed out.", "success");
