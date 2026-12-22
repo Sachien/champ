@@ -26,16 +26,72 @@ export function getLatestLtpQuote(value) {
 }
 
 /**
+ * Resolves the effective CMP quote using priority: ltpOverrides > apiLtpMap > ltpMap > avgEntry.
+ * @returns {{ cmp: number, cmpSource: string, cmpDate: string|null }}
+ */
+export function resolveCmpQuote(
+  symbol,
+  avgEntry,
+  ltpMap = {},
+  ltpOverrides = {},
+  apiLtpMap = {},
+) {
+  const overrideQuote = getLatestLtpQuote(ltpOverrides[symbol]);
+  const apiQuote = getLatestLtpQuote(apiLtpMap[symbol]);
+  const importedQuote = getLatestLtpQuote(ltpMap[symbol]);
+  if (overrideQuote) {
+    return {
+      cmp: Number(overrideQuote.ltp),
+      cmpSource: "override",
+      cmpDate: overrideQuote.date || null,
+    };
+  }
+  if (apiQuote) {
+    return {
+      cmp: Number(apiQuote.ltp),
+      cmpSource: "api",
+      cmpDate: apiQuote.date || null,
+    };
+  }
+  if (importedQuote) {
+    return {
+      cmp: Number(importedQuote.ltp),
+      cmpSource: "importedQuote",
+      cmpDate: importedQuote.date || null,
+    };
+  }
+  return { cmp: Number(avgEntry), cmpSource: "avgEntry", cmpDate: null };
+}
+
+/**
  * Returns the gross value change when quantity was held on the earlier price date.
  * Includes dated trade entries and exits between snapshots; charges are excluded.
+ * Priority per date: ltpOverrides > apiLtpMap > ltpMap.
  * @returns {{ delta: number, previous: { date: string, price: number, source: string }, latest: { date: string, price: number, source: string } }|null}
  */
-export function getTradeLtpDeltaDetails(trade, ltpMap = {}, ltpOverrides = {}) {
+export function getTradeLtpDeltaDetails(
+  trade,
+  ltpMap = {},
+  ltpOverrides = {},
+  apiLtpMap = {},
+) {
   const snapshots = ltpMap[trade.symbol] || {};
+  const apiSnapshots = apiLtpMap[trade.symbol] || {};
   const overrides = ltpOverrides[trade.symbol] || {};
-  const priceForDate = (date) => Number(overrides[date] ?? snapshots[date]);
+  const priceForDate = (date) =>
+    Number(overrides[date] ?? apiSnapshots[date] ?? snapshots[date]);
+  const sourceForDate = (date) =>
+    overrides[date] !== undefined
+      ? "Override"
+      : apiSnapshots[date] !== undefined
+        ? "API"
+        : "LTP";
   const dates = [
-    ...new Set([...Object.keys(snapshots), ...Object.keys(overrides)]),
+    ...new Set([
+      ...Object.keys(snapshots),
+      ...Object.keys(apiSnapshots),
+      ...Object.keys(overrides),
+    ]),
   ]
     .filter(
       (date) =>
@@ -83,12 +139,12 @@ export function getTradeLtpDeltaDetails(trade, ltpMap = {}, ltpOverrides = {}) {
     previous: {
       date: previousDate,
       price: previousPrice,
-      source: overrides[previousDate] !== undefined ? "Override" : "LTP",
+      source: sourceForDate(previousDate),
     },
     latest: {
       date: latestDate,
       price: latestPrice,
-      source: overrides[latestDate] !== undefined ? "Override" : "LTP",
+      source: sourceForDate(latestDate),
     },
   };
 }

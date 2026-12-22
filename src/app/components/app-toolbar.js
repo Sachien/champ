@@ -7,13 +7,15 @@
  * - search: current search text
  * - quick-filter: 'all' | 'long' | 'short' | 'open' | 'closed' | 'winning' | 'losing'
  * - total-count: number of matching trades
+ * - ltp-loading: 'true' while refreshing API LTPs on positions page
+ * - ltp-status: 'success' | 'error' | '' for CMP API status dot
  *
  * Custom Events:
  * - tab-change: { detail: { tab } }
  * - search-change: { detail: { search } }
  * - filter-change: { detail: { quickFilter, tag } }
  * - sort-change: { detail: { column, dir } }
- * - export-click, open-settings
+ * - export-click, open-settings, refresh-ltp
  */
 import { SORTABLE_COLUMNS } from "../core/columns-config.js";
 import { esc } from "../core/formatters.js";
@@ -30,7 +32,15 @@ const QUICK_FILTERS = [
 
 class AppToolbar extends HTMLElement {
   static get observedAttributes() {
-    return ["mode", "tab", "search", "quick-filter", "total-count"];
+    return [
+      "mode",
+      "tab",
+      "search",
+      "quick-filter",
+      "total-count",
+      "ltp-loading",
+      "ltp-status",
+    ];
   }
 
   connectedCallback() {
@@ -55,6 +65,14 @@ class AppToolbar extends HTMLElement {
     const search = this.getAttribute("search") || "";
     const quick = this.getAttribute("quick-filter") || "all";
     const totalCount = this.getAttribute("total-count") || "0";
+    const ltpLoading = this.getAttribute("ltp-loading") === "true";
+    const ltpStatus = this.getAttribute("ltp-status") || "";
+    const ltpStatusDot =
+      ltpStatus === "success"
+        ? `<span aria-label="CMP API loaded" class="absolute -top-1 -right-1 h-2 w-2 rounded-full" style="background-color: var(--green-9)"></span>`
+        : ltpStatus === "error"
+          ? `<span aria-label="CMP API failed" class="absolute -top-1 -right-1 h-2 w-2 rounded-full" style="background-color: var(--red-9)"></span>`
+          : "";
     const sortColumn =
       this.querySelector('[data-role="sort-col"]')?.value || "date";
     const sortDir =
@@ -117,6 +135,13 @@ class AppToolbar extends HTMLElement {
             mode === "trade" && activeTab === "Metrics"
               ? `
             <button data-act="export" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">↓ Export</button>
+          `
+              : ""
+          }
+          ${
+            mode === "positions"
+              ? `
+            <button data-act="refresh-ltp" ${ltpLoading ? "disabled" : ""} class="relative inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12 disabled:opacity-60" title="Refresh CMP from API">${ltpLoading ? "Refreshing…" : "↻ CMP"}${ltpStatusDot}</button>
           `
               : ""
           }
@@ -196,6 +221,13 @@ class AppToolbar extends HTMLElement {
       this.dispatchEvent(
         new CustomEvent("export-click", { bubbles: true, composed: true }),
       ),
+    );
+    this.querySelector('[data-act="refresh-ltp"]')?.addEventListener(
+      "click",
+      () =>
+        this.dispatchEvent(
+          new CustomEvent("refresh-ltp", { bubbles: true, composed: true }),
+        ),
     );
     this.querySelector('[data-act="settings"]')?.addEventListener("click", () =>
       this.dispatchEvent(

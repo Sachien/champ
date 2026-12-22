@@ -215,9 +215,11 @@ class AppTradeTable extends HTMLElement {
         const source =
           el.dataset.source === "override"
             ? "LTP override"
-            : el.dataset.source === "importedQuote"
-              ? "Imported LTP"
-              : "Average entry fallback";
+            : el.dataset.source === "api"
+              ? "API LTP"
+              : el.dataset.source === "importedQuote"
+                ? "Imported LTP"
+                : "Average entry fallback";
         const next = window.prompt(
           `Current CMP for ${el.dataset.editCmp}: ₹${el.dataset.val}\nSource: ${source}\nDate: ${formatDateDisplay(el.dataset.date)}\n\nEnter a new CMP (₹):`,
           el.dataset.val,

@@ -11,6 +11,7 @@ import {
 } from "../core/firebase.js";
 import { showNotification } from "../utils/notifications.js";
 import { markFirebaseJournalCurrent } from "../core/firebase-save.js";
+import { setMarketApiBaseUrl } from "../core/market-api.js";
 
 function applyTheme(state) {
   const root = document.documentElement;
@@ -22,8 +23,14 @@ function applyTheme(state) {
   );
 }
 
+function applyMarketApiBaseUrl(state) {
+  setMarketApiBaseUrl(state.settings?.marketApiBaseUrl || "");
+}
+
 applyTheme(getState());
+applyMarketApiBaseUrl(getState());
 subscribe(applyTheme);
+subscribe(applyMarketApiBaseUrl);
 
 const routes = {
   "/trade.html": {

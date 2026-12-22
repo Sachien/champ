@@ -54,10 +54,11 @@ export const DEFAULT_PM_COLUMNS = [
 export function createDefaultJournalDB() {
   const today = todayISO();
   return {
-    version: 7,
+    version: 8,
     activeJournalId: "journal-user",
     settings: {
       theme: "light",
+      marketApiBaseUrl: "",
       hiddenColumns: {
         trade: [],
         positionManager: [],

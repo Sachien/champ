@@ -33,7 +33,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ### Non-Negotiable Rules
 
 1. **Zero Custom Backend**: `src/app/core/journal-engine.js` calculates trade metrics, P&L, R-multiples, open risk, and exposure using pure helpers from `src/app/core/ltp-quotes.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
-2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v7`). The latest 25 valid save snapshots are retained under `champion_journal_db_v7_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. Legacy database keys are read through the migration module and written to the current v7 key after migration.
+2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v8`). The latest 25 valid save snapshots are retained under `champion_journal_db_v8_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. Legacy database keys are read through the migration module and written to the current v8 key after migration.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes come from the navbar Save action or a page-hidden/page-exit save, require an authenticated user plus Firebase write permission, and skip a database JSON identical to the last successful save when comparing all fields except `lastSavedAt`.
 5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
@@ -46,10 +46,11 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ```json
 {
   "activeJournalId": "journal-user",
-  "version": 7,
+  "version": 8,
   "lastSavedAt": "12/18/2026, 5:30:00 PM",
   "settings": {
     "theme": "light",
+    "marketApiBaseUrl": "",
     "hiddenColumns": { "trade": ["..."], "positionManager": ["..."] }
   },
   "journals": [
@@ -120,15 +121,16 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 - **`src/app/core/store.js`**: `getState()`, `setState(updater)`, `subscribe(listener)`, `getActiveJournal(db)`, `setActiveJournal(journalId)`, `setTheme(theme)`, `addTrade(input)`, `updateTrade(id, patch)`, `addTradeLeg(tradeId, leg)`, `deleteTradeLeg(tradeId, legId)`, `addTradeNote(tradeId, text)`, `setLtpOverride(symbol, price)`, `setLtpMap(ltpMap)`, `setVisibleColumns(gridKey, cols)` (persists the inverse in `hiddenColumns`), `addAdjustment(adj)`, `deleteAdjustment(id)`, `importDatabase(jsonStr)`, `resetDatabase()`.
 - **`src/app/core/market-api.js`**:
+  - `parseStockListResponse(data)` -> `{ ltps, ltpMap, timestamp }`; maps `last_price` to the response timestamp date and `last_price - change` to the previous calendar day.
   - `parseLtpResponse(jsonString)` -> quote map keyed by plain symbol, with `{ ltp }`; response `close` becomes `ltp`.
-  - `fetchLTPs(symbols)` -> `Promise<{ ltps: [{ symbol, ltp, prevClose, changePct, updatedAt }] }>`; requests use NSE.
+  - `fetchLTPs(symbols)` -> `Promise<{ ltps, ltpMap, timestamp }>`; calls `${marketApiBaseUrl}/stock/list?symbols=...&res=num` when `settings.marketApiBaseUrl` is configured, returns empty maps when unset, and throws on HTTP/network errors so callers can fall back.
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
 - **`src/app/core/firebase.js`**: `fetchFirebaseJournal()`, `saveFirebaseJournal(database)`, `signInToFirebase()`, `signOutFromFirebase()`, `watchFirebaseAuth(listener)`. Reads the configured Realtime Database root; writes are explicit and require a signed-in user.
 - **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
-  - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
-- CMP prefers the latest dated manual override, then the latest dated symbol quote, then average entry. Each symbol retains at most two dated override prices. Setting an override to `0` deletes all dated overrides for that symbol.
-- The Positions **Δ Changes** column compares the two latest dates present in either the LTP map or override map, with dated overrides taking priority. It includes entries and exits between those dates and excludes charges. A trade must have open quantity on the earlier price date; fewer than two effective price dates or no earlier open quantity displays `—`.
-- Clicking a numeric **Δ Changes** value opens a dialog with both dates, the selected prices, and whether each price came from an imported LTP or a manual override.
+  - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate, apiLtpMap)`
+- CMP uses `resolveCmpQuote()` in `src/app/core/ltp-quotes.js` with priority: latest dated manual override → latest dated API quote (`apiLtpMap`) → latest dated imported quote (`ltpMap`) → average entry. Each symbol retains at most two dated override prices. Setting an override to `0` deletes all dated overrides for that symbol.
+- The Positions **Δ Changes** column compares the two latest dates present across `ltpOverrides`, `apiLtpMap`, and `ltpMap`, with per-date priority `Override > API > LTP`. It includes entries and exits between those dates and excludes charges. A trade must have open quantity on the earlier price date; fewer than two effective price dates or no earlier open quantity displays `—`.
+- Clicking a numeric **Δ Changes** value opens a dialog with both dates, the selected prices, and whether each price came from an imported LTP, API LTP, or manual override.
 - Clicking CMP shows its current value, source, and date in the edit prompt.
   - Change % is based on average entry and CMP: Long = `(CMP - avgEntry) / avgEntry * 100`; Short = `(avgEntry - CMP) / CMP * 100`. It does not use `prevClose`.
   - `filterTrades(trades, { search, quickFilter, tag, includeArchived })`
@@ -144,7 +146,8 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - In Positions, the Trading Days cell is highlighted when `tradingDays >= 5` and `openPct === 100`. The Open Risk R cell is highlighted when `unrealisedR > 1` and `openRisk < 0`. URM is green when `unrealisedR >= 4` and `openPct === 100`, and red when `unrealisedR <= -1`. Highlights are applied to `<td>` cells using theme CSS variables.
 - In the Trades page, CSV export includes all `TRADE_GRID_COLUMNS`, even hidden columns, plus the pinned Symbol and Net Profit columns. Exported values use table-style number/date formatting and reflect the currently filtered rows.
 - In the trade table, clicking 1R copies its displayed value. Clicking Current SL copies its displayed value; double-clicking Current SL opens the editor.
-- Navbar page links are desktop navigation and a mobile-only left dropdown. The gear menu contains journal selection, theme switching, and JSON/backup actions.
+- Navbar page links are desktop navigation and a mobile-only left dropdown. The gear menu order is: journal selection, Firebase sign-in/sign-out, theme switching, **Import LTP**, and **DB-JSON / Backup**.
+- The Positions toolbar includes a **↻ CMP** refresh button with a top-right status dot (green on API success, red on API error). `trade.page.js` does not call `fetchLTPs()`.
 - The navbar has a Firebase Save action before + Trade. Firebase sign-in and sign-out are in the gear menu. A full-screen loader remains visible until the initial Firebase auth state resolves and, for a signed-in user, until the remote journal is imported locally.
 - The signed-in Firebase user loads the database JSON from Realtime Database `/`; this replaces the current local database. Navbar Save writes immediately when the database JSON changed. When the page becomes hidden or exits, the same save function writes only if the JSON changed since the last successful save; its success notification remains until dismissed. Firebase success/error/login status uses bottom-right notifications; these use theme green/red/orange colors, close after three seconds by default, and accept timeout `0` to remain until dismissed.
 - An initially signed-out session shows a persistent **Login failed.** notification after auth resolves; sign-in failures use the same persistent notification. Signing out later does not show that login error.
@@ -166,7 +169,7 @@ See `README.md` for the GitHub-facing project overview, local setup, production 
 | Tag                        | File                        | Attributes / Props                                                                                                                    | Custom Events                                                                                                                       |
 | :------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------- |
 | `<app-navbar>`             | `app-navbar.js`             | Attrs: `active`, `journal-id`, `theme`, `firebase-user`; Prop: `.journals = Array<Object>`                                            | `open-new-trade`, `journal-change`, `toggle-theme`, `open-backup`, `open-ltp`, `firebase-save`, `firebase-login`, `firebase-logout` |
-| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`                                                                         | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help`                         |
+| `<app-toolbar>`            | `app-toolbar.js`            | Attrs: `mode`, `tab`, `search`, `quick-filter`, `total-count`, `ltp-loading`, `ltp-status`                                            | `tab-change`, `search-change`, `filter-change`, `sort-change`, `export-click`, `open-settings`, `open-help`, `refresh-ltp`          |
 | `<app-trade-table>`        | `app-trade-table.js`        | Prop: `.data = { mode, rows, visibleColumns }`                                                                                        | `open-trade`, `selection-change`, `inline-edit-sl`, `inline-edit-cmp`, `open-delta-details`                                         |
 | `<app-stat-card>`          | `app-stat-card.js`          | Prop: `.kpis = { exposure, openRisk, ... }`                                                                                           | —                                                                                                                                   |
 | `<app-summary-matrix>`     | `app-summary-matrix.js`     | Prop: `.matrix = { periods, sections }`                                                                                               | `open-adjustments`                                                                                                                  |

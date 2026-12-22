@@ -4,7 +4,6 @@
 import "../components/app-trade-table.js";
 import { wireSharedShell } from "./shared-shell.js";
 import { getState, getActiveJournal, subscribe } from "../core/store.js";
-import { fetchLTPs } from "../core/market-api.js";
 import {
   computeTradeMetrics,
   filterTrades,
@@ -33,7 +32,6 @@ export function mountPage() {
     search: "",
     quickFilter: "all",
     sortRules: [{ column: "date", dir: "desc" }],
-    ltpMap: {},
     computed: [],
   };
 
@@ -116,9 +114,8 @@ export function mountPage() {
     syncNavbar();
     const st = getState();
     const journal = getActiveJournal(st);
-    const ltpMap = { ...ui.ltpMap, ...(journal.ltpMap || {}) };
     const allComputed = journal.trades.map((t) =>
-      computeTradeMetrics(t, ltpMap, journal.ltpOverrides),
+      computeTradeMetrics(t, journal.ltpMap || {}, journal.ltpOverrides),
     );
     const filtered = filterTrades(allComputed, {
       search: ui.search,
@@ -165,16 +162,8 @@ export function mountPage() {
     });
   });
 
-  async function refreshQuotes() {
-    const symbols = getActiveJournal().trades.map((t) => t.symbol);
-    const { ltps } = await fetchLTPs(symbols);
-    if (pageController.signal.aborted) return;
-    ui.ltpMap = Object.fromEntries(ltps.map((q) => [q.symbol, q]));
-    render();
-  }
-
   const unsubscribe = subscribe(() => render());
-  refreshQuotes();
+  render();
 
   return () => {
     pageController.abort();

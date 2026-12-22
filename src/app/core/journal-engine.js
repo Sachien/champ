@@ -1,7 +1,7 @@
 import { computeSummaryMatrix } from "./summary-engine.js";
 import { todayISO } from "./formatters.js";
 import { getDaysAndTradingDays } from "../utils/dates.js";
-import { getLatestLtpQuote, getTradeLtpDeltaDetails } from "./ltp-quotes.js";
+import { resolveCmpQuote, getTradeLtpDeltaDetails } from "./ltp-quotes.js";
 
 export { computeSummaryMatrix };
 
@@ -11,6 +11,7 @@ export { computeSummaryMatrix };
  * @param {Record<string, Record<string, number>|{ ltp: number }>} [ltpMap={}]
  * @param {Record<string, Record<string, number>|number>} [ltpOverrides={}]
  * @param {string} [refDate='2026-12-09']
+ * @param {Record<string, Record<string, number>>} [apiLtpMap={}]
  * @returns {Object}
  */
 export function computeTradeMetrics(
@@ -18,6 +19,7 @@ export function computeTradeMetrics(
   ltpMap = {},
   ltpOverrides = {},
   refDate = todayISO(),
+  apiLtpMap = {},
 ) {
   const entries = (trade.legs || []).filter((l) => l.side === "ENTRY");
   const exits = (trade.legs || []).filter((l) => l.side === "EXIT");
@@ -73,16 +75,7 @@ export function computeTradeMetrics(
       ? ((dir * (avgExit - avgEntry)) / avgEntry) * 100
       : null;
 
-  const importedQuote = getLatestLtpQuote(ltpMap[trade.symbol]);
-  const overrideQuote = getLatestLtpQuote(ltpOverrides[trade.symbol]);
-  const quote = importedQuote || { ltp: avgEntry, prevClose: avgEntry };
-  const cmpSource = overrideQuote
-    ? "override"
-    : importedQuote
-      ? "importedQuote"
-      : "avgEntry";
-  const cmpDate = overrideQuote?.date || importedQuote?.date || null;
-  const cmp = Number(overrideQuote?.ltp ?? quote.ltp);
+  const { cmp, cmpSource, cmpDate } = resolveCmpQuote(trade.symbol, avgEntry, ltpMap, ltpOverrides, apiLtpMap);
   const changePct =
     trade.type === "Short"
       ? cmp > 0
@@ -102,7 +95,7 @@ export function computeTradeMetrics(
     trade.type === "Short"
       ? avgEntry - (initialSl - avgEntry)
       : avgEntry + (avgEntry - initialSl);
-  const deltaDetails = getTradeLtpDeltaDetails(trade, ltpMap, ltpOverrides);
+  const deltaDetails = getTradeLtpDeltaDetails(trade, ltpMap, ltpOverrides, apiLtpMap);
 
   let outcome = "open";
   if (isClosed) {

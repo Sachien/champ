@@ -106,9 +106,6 @@ class AppNavbar extends HTMLElement {
             <button data-act="new-trade" title="Add New Trade" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
               <span>+ Trade</span>
             </button>
-            <button data-act="ltp" title="Import LTP data" class="inline-flex items-center justify-center h-8 px-2.5 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">
-              LTP
-            </button>
             <details data-settings-menu class="relative">
               <summary aria-label="Settings" title="Settings" class="flex list-none cursor-pointer items-center justify-center w-8 h-8 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-gray-12 text-lg">⚙</summary>
               <div class="absolute right-0 top-10 z-50 w-56 rounded-md border border-gray-6 bg-gray-1 p-2 shadow-lg">
@@ -116,13 +113,16 @@ class AppNavbar extends HTMLElement {
                 <select id="journal-select" data-journal class="h-8 w-full px-2 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12" aria-label="Select journal">
                   ${journals.map((j) => `<option value="${esc(j.id)}" ${j.id === activeJournalId ? "selected" : ""}>${esc(j.name)}</option>`).join("")}
                 </select>
-                <button data-act="theme" class="mt-2 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
+                <div class="mt-2 px-2 py-1 text-[11px] text-gray-11">${firebaseUser ? `Signed in: ${esc(firebaseUser)}` : "Not signed in to Firebase"}</div>
+                <button data-act="firebase-auth" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">${firebaseUser ? "Sign out of Firebase" : "Sign in with Google"}</button>
+                <button data-act="theme" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
                   <span aria-hidden="true">${isDark ? "☀" : "☾"}</span>${isDark ? "Light theme" : "Dark theme"}
                 </button>
-                <div class="px-2 py-1 text-[11px] text-gray-11">${firebaseUser ? `Signed in: ${esc(firebaseUser)}` : "Not signed in to Firebase"}</div>
-                <button data-act="firebase-auth" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">${firebaseUser ? "Sign out of Firebase" : "Sign in with Google"}</button>
+                <button data-act="ltp" title="Import LTP data" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
+                  <span aria-hidden="true">↗</span>Import LTP
+                </button>
                 <button data-act="backup" title="Journal JSON Backup & Data Manager" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
-                  <span aria-hidden="true">▤</span>JSON / Backup
+                  <span aria-hidden="true">▤</span>DB-JSON / Backup
                 </button>
               </div>
             </details>

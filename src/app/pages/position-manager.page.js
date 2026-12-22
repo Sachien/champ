@@ -12,6 +12,7 @@ import {
   setLtpOverride,
 } from "../core/store.js";
 import { fetchLTPs } from "../core/market-api.js";
+import { showNotification } from "../utils/notifications.js";
 import {
   computeTradeMetrics,
   computePositionKPIs,
@@ -33,7 +34,10 @@ export function mountPage() {
   const ui = {
     quickFilter: "all",
     sortRules: [],
-    ltpMap: {},
+    apiLtpMap: {},
+    isRefreshingLtp: false,
+    ltpStatus: "",
+    lastMarketApiUrl: "",
     openRows: [],
     allTrades: [],
   };
@@ -48,9 +52,14 @@ export function mountPage() {
     syncNavbar();
     const st = getState();
     const journal = getActiveJournal(st);
-    const ltpMap = { ...ui.ltpMap, ...(journal.ltpMap || {}) };
     const allComputed = journal.trades.map((t) =>
-      computeTradeMetrics(t, ltpMap, journal.ltpOverrides),
+      computeTradeMetrics(
+        t,
+        journal.ltpMap || {},
+        journal.ltpOverrides,
+        undefined,
+        ui.apiLtpMap,
+      ),
     );
     ui.allTrades = allComputed;
     statCard.kpis = computePositionKPIs(allComputed);
@@ -63,6 +72,8 @@ export function mountPage() {
 
     toolbar.setAttribute("quick-filter", ui.quickFilter);
     toolbar.setAttribute("total-count", String(openOnly.length));
+    toolbar.setAttribute("ltp-loading", String(ui.isRefreshingLtp));
+    toolbar.setAttribute("ltp-status", ui.ltpStatus);
 
     viewSlot.innerHTML = "";
     const table = document.createElement("app-trade-table");
@@ -82,6 +93,7 @@ export function mountPage() {
     ui.sortRules = [e.detail];
     render();
   });
+  toolbar.addEventListener("refresh-ltp", () => refreshQuotes({ manual: true }));
   document.addEventListener(
     "open-delta-details",
     (event) => settingsPop.openDeltaDetails(event.detail),
@@ -108,15 +120,58 @@ export function mountPage() {
     { signal: pageController.signal },
   );
 
-  async function refreshQuotes() {
-    const symbols = getActiveJournal().trades.map((t) => t.symbol);
-    const { ltps } = await fetchLTPs(symbols);
-    if (pageController.signal.aborted) return;
-    ui.ltpMap = Object.fromEntries(ltps.map((q) => [q.symbol, q]));
-    render();
+  async function refreshQuotes({ manual = false } = {}) {
+    if (ui.isRefreshingLtp) return;
+    const marketApiUrl = String(
+      getState().settings?.marketApiBaseUrl || "",
+    ).trim();
+    if (!marketApiUrl) {
+      ui.lastMarketApiUrl = "";
+      ui.apiLtpMap = {};
+      ui.ltpStatus = "";
+      if (manual) {
+        showNotification(
+          "No Market API URL configured in settings.marketApiBaseUrl.",
+          "warning",
+        );
+      }
+      render();
+      return;
+    }
+    const openSymbols = ui.allTrades
+      .filter((t) => t.openQty > 0 && !t.archived)
+      .map((t) => t.symbol);
+    if (!openSymbols.length) return;
+
+    ui.lastMarketApiUrl = marketApiUrl;
+    ui.isRefreshingLtp = true;
+    toolbar.setAttribute("ltp-loading", "true");
+    try {
+      const { ltpMap } = await fetchLTPs(openSymbols);
+      if (pageController.signal.aborted) return;
+      ui.apiLtpMap = ltpMap || {};
+      ui.ltpStatus = "success";
+    } catch (err) {
+      if (pageController.signal.aborted) return;
+      console.error("Failed to fetch live LTPs:", err);
+      ui.ltpStatus = "error";
+      showNotification(
+        `Failed to fetch live LTPs. Using saved LTP map.`,
+        "error",
+        0,
+      );
+    } finally {
+      ui.isRefreshingLtp = false;
+      if (!pageController.signal.aborted) render();
+    }
   }
 
-  const unsubscribe = subscribe(() => render());
+  const unsubscribe = subscribe(() => {
+    render();
+    const nextUrl = String(getState().settings?.marketApiBaseUrl || "").trim();
+    if (nextUrl && nextUrl !== ui.lastMarketApiUrl) refreshQuotes();
+  });
+  render();
   refreshQuotes();
 
   return () => {

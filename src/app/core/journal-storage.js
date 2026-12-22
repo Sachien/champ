@@ -10,7 +10,7 @@ export {
   DEFAULT_PM_COLUMNS,
 } from "./journal-defaults.js";
 
-const version = 7;
+const version = 8;
 const keyPrefix = "champion_journal_db_v";
 export const STORAGE_KEY = `${keyPrefix}${version}`;
 export const BACKUP_STORAGE_KEY = `${STORAGE_KEY}_backups`;
@@ -78,6 +78,7 @@ function saveBackupThrottled() {
 /**
  * @typedef {Object} JournalSettings
  * @property {'light'|'dark'} theme
+ * @property {string} marketApiBaseUrl
  * @property {Record<string, string[]>} hiddenColumns
  */
 
