@@ -22,6 +22,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - `src/assets/styles/theme.css` — Light/dark Radix Sand & Gold CSS tokens (`--sand-*`, `--gold-*`, `--green-*`, `--red-*`, `--blue-*`, `--orange-*`) + dense grid styles (`.cj-grid`).
 - `src/assets/styles/tailwind-config.js` — Maps CSS custom properties into Tailwind `gray-*`, `accent-*`, `green-*`, `red-*`, `blue-*`, `orange-*`.
 - `src/app/core/` — Data, storage, market fetchers, and calculations (no DOM access).
+- `src/app/core/journal-migrations.js` — Database migrations, legacy-key lookup, and persistence input normalization.
 - `src/app/core/firebase.js` — Firebase SDK loading, Google auth, and explicit Realtime Database reads/writes.
 - `src/app/core/journal-defaults.js` — Seed database and default visible-column sets.
 - `src/app/components/` — Native Web Components (`<app-*>`) and focused view/format helpers. Components may own transient UI state; persistent journal data belongs in the store.
@@ -35,6 +36,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes come from the navbar Save action or a page-hidden/page-exit save, require an authenticated user plus Firebase write permission, and skip a database JSON identical to the last successful save.
 5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
+6. **Database Migrations**: Put all database migrations and persistence compatibility normalization in `src/app/core/journal-migrations.js`, with a separate focused function for each migration or normalization. `migrateJournalDatabase()` only coordinates them. Keep ordinary loading and saving in `journal-storage.js`; remove retired functions when their source data is no longer supported.
 
 ---
 
@@ -88,9 +90,9 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
       ],
       "ltpOverrides": {},
       "ltpMap": {
-        "NSE:ICICIBANK": {
-          "symbol": "ICICIBANK",
+        "ICICIBANK": {
           "ltp": 1657.9,
+          "date": "2026-12-21"
         }
       }
     }
@@ -112,13 +114,13 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 - **`src/app/core/store.js`**: `getState()`, `setState(updater)`, `subscribe(listener)`, `getActiveJournal(db)`, `setActiveJournal(journalId)`, `setTheme(theme)`, `addTrade(input)`, `updateTrade(id, patch)`, `addTradeLeg(tradeId, leg)`, `deleteTradeLeg(tradeId, legId)`, `addTradeNote(tradeId, text)`, `setLtpOverride(symbol, price)`, `setLtpMap(ltpMap)`, `setVisibleColumns(gridKey, cols)` (persists the inverse in `hiddenColumns`), `addAdjustment(adj)`, `deleteAdjustment(id)`, `importDatabase(jsonStr)`, `resetDatabase()`.
 - **`src/app/core/market-api.js`**:
-  - `parseLtpResponse(jsonString)` -> quote map keyed by `NSE:symbol`, with `{ symbol, ltp }`; response `close` becomes `ltp`.
+  - `parseLtpResponse(jsonString)` -> quote map keyed by plain symbol, with `{ ltp }`; response `close` becomes `ltp`.
   - `fetchLTPs(symbols)` -> `Promise<{ ltps: [{ symbol, ltp, prevClose, changePct, updatedAt }] }>`; requests use NSE.
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
 - **`src/app/core/firebase.js`**: `fetchFirebaseJournal()`, `saveFirebaseJournal(database)`, `signInToFirebase()`, `signOutFromFirebase()`, `watchFirebaseAuth(listener)`. Reads the configured Realtime Database root; writes are explicit and require a signed-in user.
 - **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate)`
-  - CMP prefers a manual override, then an NSE-qualified quote, then a symbol-keyed page quote, and finally average entry. Setting an override to `0` deletes it.
+- CMP prefers a manual override, then a symbol-keyed quote, then average entry. Setting an override to `0` deletes it.
   - Change % is based on average entry and CMP: Long = `(CMP - avgEntry) / avgEntry * 100`; Short = `(avgEntry - CMP) / CMP * 100`. It does not use `prevClose`.
   - `filterTrades(trades, { search, quickFilter, tag, includeArchived })`
   - `sortTrades(trades, [{ column, dir }])`

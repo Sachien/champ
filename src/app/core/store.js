@@ -5,6 +5,7 @@ import {
   resetJournalDB,
 } from "./journal-storage.js";
 import { todayISO } from "./formatters.js";
+import { normalizeLtpMapKeys } from "./journal-migrations.js";
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
 
 /**
@@ -143,8 +144,8 @@ export function setLtpMap(ltpMap) {
   const today = todayISO();
   withJournal((j) => {
     j.ltpMap = Object.fromEntries(
-      Object.entries(ltpMap).map(([key, quote]) => [
-        key.replace(/^NSE:/, ""),
+      Object.entries(normalizeLtpMapKeys(ltpMap)).map(([symbol, quote]) => [
+        symbol,
         { ltp: Number(quote.ltp), date: today },
       ]),
     );

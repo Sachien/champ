@@ -1,5 +1,9 @@
 import { createDefaultJournalDB } from "./journal-defaults.js";
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
+import {
+  migrateJournalDatabase,
+  readStoredJournalJSON,
+} from "./journal-migrations.js";
 export {
   createDefaultJournalDB,
   DEFAULT_TRADE_COLUMNS,
@@ -92,44 +96,20 @@ function saveBackupThrottled() {
  */
 export function loadJournalDB() {
   try {
-    let raw = null;
-    for (let storedVersion = version; storedVersion >= 1; storedVersion--) {
-      raw = localStorage.getItem(`${keyPrefix}${storedVersion}`);
-      if (raw) break;
-    }
-
+    const raw = readStoredJournalJSON(keyPrefix, version);
     let parsed = JSON.parse(raw);
     if (!parsed?.journals?.length) {
       parsed = createDefaultJournalDB();
       saveJournalDB(parsed);
     }
 
-    if (normalizeLtpMaps(parsed)) saveJournalDB(parsed);
+    if (migrateJournalDatabase(parsed, STORAGE_KEY)) saveJournalDB(parsed);
     return parsed;
   } catch {
-    return createDefaultJournalDB();
+    const fresh = createDefaultJournalDB();
+    migrateJournalDatabase(fresh, STORAGE_KEY);
+    return fresh;
   }
-}
-
-function normalizeLtpMaps(db) {
-  let changed = false;
-  for (const journal of db.journals || []) {
-    journal.ltpMap = Object.fromEntries(
-      Object.entries(journal.ltpMap || {}).map(([key, quote]) => {
-        const symbol = key.replace(/^NSE:/, "");
-        if (symbol !== key || !quote?.date || quote?.symbol !== undefined)
-          changed = true;
-        return [
-          symbol,
-          {
-            ltp: Number(quote?.ltp),
-            date: quote?.date || new Date().toISOString().slice(0, 10),
-          },
-        ];
-      }),
-    );
-  }
-  return changed;
 }
 
 const columnCatalogs = {
@@ -216,7 +196,7 @@ export function importJournalJSON(jsonString) {
       "Invalid Champion Journal JSON schema: missing journals array.",
     );
   }
-  normalizeLtpMaps(parsed);
+  migrateJournalDatabase(parsed, STORAGE_KEY);
   saveJournalDB(parsed);
   return parsed;
 }
