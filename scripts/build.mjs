@@ -28,6 +28,7 @@ for (const file of [
   "trade.html",
   "position-manager.html",
   "summary.html",
+  "feed.html",
 ]) {
   const html = await readFile(path.join(source, file), "utf8");
   await writeFile(path.join(output, file), minifyHtml(html));
