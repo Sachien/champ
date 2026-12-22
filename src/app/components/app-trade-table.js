@@ -71,7 +71,8 @@ class AppTradeTable extends HTMLElement {
           .map((r) => {
             const symCls =
               r.outcome === "open" ? "text-gray-12" : pnlCls(r.netProfit);
-            const rowCls = r.openQty > 0 ? "cj-row-open" : "";
+            const rowCls =
+              mode === "trade" && r.openQty > 0 ? "cj-row-open" : "";
             const cells = cols
               .map((c) => {
                 const align =
@@ -87,7 +88,7 @@ class AppTradeTable extends HTMLElement {
               .join("");
 
             return `
-        <tr class="${rowCls}">
+        <tr class="${rowCls}" data-trade-row tabindex="-1">
           ${mode === "trade" ? `<td class="cj-sticky-left left-0 w-9 text-center"><input type="checkbox" data-sel="${r.id}" ${this._selected.has(r.id) ? "checked" : ""} class="accent-[var(--gold-9)]" /></td>` : ""}
           ${showSno ? `<td class="cj-sticky-left ${mode === "trade" ? "left-9" : "left-0"} w-12 text-right font-mono-num text-gray-11">${r.sno}</td>` : ""}
           <td class="cj-sticky-left ${symbolLeft} min-w-[120px] font-medium">
@@ -118,6 +119,9 @@ class AppTradeTable extends HTMLElement {
       </div>
     `;
 
+    this.querySelector("tbody")?.addEventListener("click", (event) => {
+      event.target.closest("[data-trade-row]")?.focus({ preventScroll: true });
+    });
     this.querySelectorAll("[data-open]").forEach((el) => {
       el.addEventListener("click", () =>
         this.dispatchEvent(

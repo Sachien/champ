@@ -118,7 +118,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  background-color: var(--sand-4);
+  background-color: var(--sand-6);
   border-bottom: 1px solid var(--sand-6);
   height: 36px;
   padding: 0 8px;
@@ -157,7 +157,11 @@ body {
 }
 
 .cj-grid tbody tr.cj-row-open td {
-  background-color: var(--sand-3);
+  background-color: var(--sand-4);
+}
+
+.cj-grid tbody tr:focus-within td {
+  background-color: var(--sand-7) !important;
 }
 
 .cj-sticky-left {
