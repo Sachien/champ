@@ -28,6 +28,35 @@ const HOLIDAYS = new Set([
 ]);
 
 /**
+ * Returns whether `dateISO` is a trading day (Mon-Fri excluding holidays).
+ * @param {string} dateISO - Date string in "YYYY-MM-DD" format.
+ * @param {Set<string>} [holidays=HOLIDAYS] - Optional set of "YYYY-MM-DD" holiday strings to exclude.
+ * @returns {boolean} True if `dateISO` is a non-holiday weekday.
+ */
+export function isWorkingDay(dateISO, holidays = HOLIDAYS) {
+  const [y, m, d] = dateISO.split("-").map(Number);
+  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return day >= 1 && day <= 5 && !holidays.has(dateISO);
+}
+
+/**
+ * Returns the previous trading day (Mon-Fri excluding holidays) strictly before `dateISO`.
+ * @param {string} dateISO - Date string in "YYYY-MM-DD" format.
+ * @param {Set<string>} [holidays=HOLIDAYS] - Optional set of "YYYY-MM-DD" holiday strings to exclude.
+ * @returns {string} Previous working day in "YYYY-MM-DD" format.
+ */
+export function getPreviousWorkingDayISO(dateISO, holidays = HOLIDAYS) {
+  const [y, m, d] = dateISO.split("-").map(Number);
+  const cur = new Date(Date.UTC(y, m - 1, d));
+  let iso;
+  do {
+    cur.setUTCDate(cur.getUTCDate() - 1);
+    iso = cur.toISOString().slice(0, 10);
+  } while (!isWorkingDay(iso, holidays));
+  return iso;
+}
+
+/**
  * Calculates total calendar days and trading days (weekdays excluding holidays)
  * between two ISO date strings. Order of arguments does not matter; the interval
  * is half-open [earlierDate, laterDate) using UTC midnight to avoid daylight-saving

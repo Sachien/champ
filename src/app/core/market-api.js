@@ -1,4 +1,5 @@
 import { todayISO } from "./formatters.js";
+import { getPreviousWorkingDayISO, isWorkingDay } from "../utils/dates.js";
 
 /**
  * @typedef {Object} LtpQuote
@@ -19,10 +20,24 @@ import { todayISO } from "./formatters.js";
 
 const ltpCache = new Map();
 
-function previousCalendarDateISO(dateISO) {
-  const date = new Date(`${dateISO}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - 1);
-  return date.toISOString().slice(0, 10);
+function utcTimestampToLocalDateISO(timestamp) {
+  const raw = String(timestamp || "").trim();
+  if (!raw) return todayISO();
+  const normalized = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(raw)
+    ? `${raw.replace(" ", "T")}Z`
+    : /^\d{4}-\d{2}-\d{2}$/.test(raw)
+      ? `${raw}T00:00:00Z`
+      : raw;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return todayISO();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const localDate = `${year}-${month}-${day}`;
+  const minutesOfDay = date.getHours() * 60 + date.getMinutes();
+  return minutesOfDay < 9 * 60 + 15 || !isWorkingDay(localDate)
+    ? getPreviousWorkingDayISO(localDate)
+    : localDate;
 }
 
 /**
@@ -35,10 +50,8 @@ export function parseStockListResponse(data) {
     throw new Error("Stock API response must contain a stocks array");
   }
   const timestamp = String(data.timestamp || "");
-  const latestDate = /^\d{4}-\d{2}-\d{2}/.test(timestamp)
-    ? timestamp.slice(0, 10)
-    : todayISO();
-  const prevDate = previousCalendarDateISO(latestDate);
+  const latestDate = utcTimestampToLocalDateISO(timestamp);
+  const prevDate = getPreviousWorkingDayISO(latestDate);
 
   const ltps = [];
   const ltpMap = {};

@@ -121,7 +121,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 - **`src/app/core/store.js`**: `getState()`, `setState(updater)`, `subscribe(listener)`, `getActiveJournal(db)`, `setActiveJournal(journalId)`, `setTheme(theme)`, `addTrade(input)`, `updateTrade(id, patch)`, `addTradeLeg(tradeId, leg)`, `deleteTradeLeg(tradeId, legId)`, `addTradeNote(tradeId, text)`, `setLtpOverride(symbol, price)`, `setLtpMap(ltpMap)`, `setVisibleColumns(gridKey, cols)` (persists the inverse in `hiddenColumns`), `addAdjustment(adj)`, `deleteAdjustment(id)`, `importDatabase(jsonStr)`, `resetDatabase()`.
 - **`src/app/core/market-api.js`**:
-  - `parseStockListResponse(data)` -> `{ ltps, ltpMap, timestamp }`; maps `last_price` to the response timestamp date and `last_price - change` to the previous calendar day.
+  - `parseStockListResponse(data)` -> `{ ltps, ltpMap, timestamp }`; converts naive UTC timestamps to local time, rolls `latestDate` back to the previous working day (skipping weekends and `HOLIDAYS` in `src/app/utils/dates.js`) when local time is before `09:15` or the date is a non-working day, maps `last_price` to `latestDate`, and maps `last_price - change` to the previous working day.
   - `parseLtpResponse(jsonString)` -> quote map keyed by plain symbol, with `{ ltp }`; response `close` becomes `ltp`.
   - `fetchLTPs(symbols)` -> `Promise<{ ltps, ltpMap, timestamp }>`; calls `${marketApiBaseUrl}/stock/list?symbols=...&res=num` when `settings.marketApiBaseUrl` is configured, returns empty maps when unset, and throws on HTTP/network errors so callers can fall back.
   - `setMarketApiBaseUrl(url)`, `clearMarketCache()`
