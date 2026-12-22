@@ -45,7 +45,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ```json
 {
-  "activeJournalId": "journal-sachin",
+  "activeJournalId": "journal-user",
   "version": 7,
   "lastSavedAt": "12/18/2026, 5:30:00 PM",
   "settings": {
@@ -54,8 +54,8 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
   },
   "journals": [
     {
-      "id": "journal-sachin",
-      "name": "Sachin",
+      "id": "journal-user",
+      "name": "User",
       "trades": [
         {
           "id": "t-20",

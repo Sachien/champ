@@ -55,7 +55,7 @@ export function createDefaultJournalDB() {
   const today = todayISO();
   return {
     version: 7,
-    activeJournalId: "journal-sachin",
+    activeJournalId: "journal-user",
     settings: {
       theme: "light",
       hiddenColumns: {
@@ -65,8 +65,8 @@ export function createDefaultJournalDB() {
     },
     journals: [
       {
-        id: "journal-sachin",
-        name: "Sachin",
+        id: "journal-user",
+        name: "User",
         trades: structuredClone(MOCK_TRADES),
         tags: [
           "Breakout",
