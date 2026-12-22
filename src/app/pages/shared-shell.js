@@ -90,7 +90,7 @@ export function wireSharedShell(getComputedTrades, signal) {
   const saveWhenLeaving = () => {
     if (leftPage) return;
     leftPage = true;
-    saveToFirebase(0);
+    saveToFirebase();
   };
   const handleVisibilityChange = () => {
     if (document.visibilityState === "hidden") saveWhenLeaving();
