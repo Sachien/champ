@@ -101,7 +101,7 @@ class AppToolbar extends HTMLElement {
     ).join("");
 
     this.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 py-2 px-2 bg-gray-1">
+      <div class="flex justify-between items-start gap-2 py-2 px-2 bg-gray-1">
         <div class="flex flex-wrap items-center gap-2">
           ${tabs.length ? `<div class="inline-flex items-center bg-gray-3 p-1 rounded-md h-9">${segHtml}</div>` : ""}
           ${
@@ -110,7 +110,7 @@ class AppToolbar extends HTMLElement {
             <div class="relative">
               <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-accent-11 text-xs pointer-events-none">⌕</span>
               <input data-role="search" type="search" value="${esc(search)}" placeholder="Search name, symbol, tags"
-                class="h-9 w-64 sm:w-72 pl-7 pr-3 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 placeholder:text-gray-11 focus:outline-none focus:ring-1 focus:ring-accent-9" />
+                class="h-9 sm:w-72 pl-7 pr-3 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 placeholder:text-gray-11 focus:outline-none focus:ring-1 focus:ring-accent-9" />
             </div>
           `
               : ""
@@ -130,7 +130,7 @@ class AppToolbar extends HTMLElement {
               : ""
           }
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap justify-end">
           ${
             mode === "trade" && activeTab === "Metrics"
               ? `

@@ -160,8 +160,6 @@ async function renderRoute() {
   navbar.setAttribute("active", route.active);
   document.title = route.title;
   main.innerHTML = `${route.toolbar === false ? "" : `<app-toolbar mode="${route.mode}"></app-toolbar>`}${route.content}`;
-  if (route.active === "positions") main.classList.add("pt-2");
-  else main.classList.remove("pt-2");
   const module = await route.load();
   if (version !== routeVersion) return;
   unmount = module.mountPage();
