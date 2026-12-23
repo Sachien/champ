@@ -25,19 +25,33 @@ import {
 } from "../core/journal-storage.js";
 import { PM_GRID_COLUMNS } from "../core/columns-config.js";
 
+let ltpMemoryCache = {
+  marketApiUrl: "",
+  apiLtpMap: null,
+  ltpStatus: "",
+};
+
 export function mountPage() {
   const statCard = document.querySelector("app-stat-card");
   const toolbar = document.querySelector("app-toolbar");
   const viewSlot = document.querySelector("#view-slot");
   const settingsPop = document.querySelector("app-settings-popover");
 
+  const initialMarketApiUrl = String(
+    getState().settings?.marketApiBaseUrl || "",
+  ).trim();
+  const hasWarmCache =
+    Boolean(initialMarketApiUrl) &&
+    ltpMemoryCache.marketApiUrl === initialMarketApiUrl &&
+    ltpMemoryCache.apiLtpMap !== null;
+
   const ui = {
     quickFilter: "all",
     sortRules: [],
-    apiLtpMap: {},
+    apiLtpMap: hasWarmCache ? ltpMemoryCache.apiLtpMap : {},
     isRefreshingLtp: false,
-    ltpStatus: "",
-    lastMarketApiUrl: "",
+    ltpStatus: hasWarmCache ? ltpMemoryCache.ltpStatus : "",
+    lastMarketApiUrl: hasWarmCache ? ltpMemoryCache.marketApiUrl : "",
     openRows: [],
     allTrades: [],
   };
@@ -126,6 +140,7 @@ export function mountPage() {
       getState().settings?.marketApiBaseUrl || "",
     ).trim();
     if (!marketApiUrl) {
+      ltpMemoryCache = { marketApiUrl: "", apiLtpMap: null, ltpStatus: "" };
       ui.lastMarketApiUrl = "";
       ui.apiLtpMap = {};
       ui.ltpStatus = "";
@@ -136,6 +151,16 @@ export function mountPage() {
         );
       }
       render();
+      return;
+    }
+    if (
+      !manual &&
+      ltpMemoryCache.marketApiUrl === marketApiUrl &&
+      ltpMemoryCache.apiLtpMap !== null
+    ) {
+      ui.lastMarketApiUrl = marketApiUrl;
+      ui.apiLtpMap = ltpMemoryCache.apiLtpMap;
+      ui.ltpStatus = ltpMemoryCache.ltpStatus;
       return;
     }
     const openSymbols = ui.allTrades
@@ -151,6 +176,11 @@ export function mountPage() {
       if (pageController.signal.aborted) return;
       ui.apiLtpMap = ltpMap || {};
       ui.ltpStatus = "success";
+      ltpMemoryCache = {
+        marketApiUrl,
+        apiLtpMap: ui.apiLtpMap,
+        ltpStatus: ui.ltpStatus,
+      };
     } catch (err) {
       if (pageController.signal.aborted) return;
       console.error("Failed to fetch live LTPs:", err);
