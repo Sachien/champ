@@ -53,7 +53,7 @@ export function formatTableCell(row, key) {
     case "sl":
     case "exitPrice":
     case "oneR":
-      return `<button data-copy-value="${formatPrice(row.oneR)}" class="underline decoration-dotted hover:text-accent-11" title="Copy 1R">${formatPrice(row.oneR)}</button>`;
+      return `<button data-copy-value="${formatPrice(row[key])}" class="underline decoration-dotted hover:text-accent-11" title="Copy ${key}">${formatPrice(row[key])}</button>`;
     case "currentSl":
       return `<button data-edit-sl="${row.id}" data-copy-value="${formatPrice(row.currentSl)}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Click to copy Current SL; double-click to edit">${formatPrice(row.currentSl)}</button>`;
     case "cmp":
