@@ -114,6 +114,14 @@ function migrateMarketApiBaseUrl(database) {
   return true;
 }
 
+/** v8-to-v9 migration: ensures settings.ltpImportBaseUrl exists as a string. */
+function migrateLtpImportBaseUrl(database) {
+  database.settings ||= {};
+  if (typeof database.settings.ltpImportBaseUrl === "string") return false;
+  database.settings.ltpImportBaseUrl = "";
+  return true;
+}
+
 /** Removes the local storage key used by the retired previous-LTP feature. */
 function removeRetiredPreviousLtpStorage(storageKey) {
   try {
@@ -132,6 +140,7 @@ export function migrateJournalDatabase(database, storageKey, currentVersion) {
     6: migrateLtpHistory,
     7: migrateLtpOverrideHistory,
     8: migrateMarketApiBaseUrl,
+    9: migrateLtpImportBaseUrl,
   };
   while (sourceVersion < currentVersion) {
     sourceVersion += 1;

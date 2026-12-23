@@ -33,7 +33,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ### Non-Negotiable Rules
 
 1. **Zero Custom Backend**: `src/app/core/journal-engine.js` calculates trade metrics, P&L, R-multiples, open risk, and exposure using pure helpers from `src/app/core/ltp-quotes.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
-2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v8`). The latest 25 valid save snapshots are retained under `champion_journal_db_v8_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. Legacy database keys are read through the migration module and written to the current v8 key after migration.
+2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v9`). The latest 25 valid save snapshots are retained under `champion_journal_db_v9_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. Legacy database keys are read through the migration module and written to the current v9 key after migration.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes come from the navbar Save action or a page-hidden/page-exit save, require an authenticated user plus Firebase write permission, and skip a database JSON identical to the last successful save when comparing all fields except `lastSavedAt`.
 5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
@@ -46,11 +46,12 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ```json
 {
   "activeJournalId": "journal-user",
-  "version": 8,
+  "version": 9,
   "lastSavedAt": "12/18/2026, 5:30:00 PM",
   "settings": {
     "theme": "light",
     "marketApiBaseUrl": "",
+    "ltpImportBaseUrl": "",
     "hiddenColumns": { "trade": ["..."], "positionManager": ["..."] }
   },
   "journals": [
@@ -158,7 +159,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ### LTP Import Flow
 
-The navbar LTP button builds a market quote URL from the current page's open positions and opens it in a new tab. Paste that tab's JSON response into the LTP import dialog. The active journal stores up to two dated LTP values per symbol: the new value is saved under today's date and the most recent earlier value is retained. Symbols absent from the import are kept while their latest quote is today or yesterday, then removed when older. The saved map is consumed by Trades, Positions, and Summary. Without an external market API configured, `fetchLTPs()` uses deterministic mock quotes; these are placeholders, not live market prices.
+The navbar LTP button builds a market quote URL from `settings.ltpImportBaseUrl` and the current page's open positions and opens it in a new tab (or warns when `settings.ltpImportBaseUrl` is unset). Paste that tab's JSON response into the LTP import dialog. The active journal stores up to two dated LTP values per symbol: the new value is saved under today's date and the most recent earlier value is retained. Symbols absent from the import are kept while their latest quote is today or yesterday, then removed when older. The saved map is consumed by Trades, Positions, and Summary. Without an external market API configured, `fetchLTPs()` uses deterministic mock quotes; these are placeholders, not live market prices.
 
 ---
 

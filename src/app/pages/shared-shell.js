@@ -115,17 +115,23 @@ export function wireSharedShell(getComputedTrades, signal) {
       tickers.push(ticker);
     });
 
-    if (tickers.length) {
+    const baseUrl = String(getState().settings?.ltpImportBaseUrl || "")
+      .trim()
+      .replace(/\/$/, "");
+    if (!tickers.length) return;
+    if (baseUrl) {
       const params = new URLSearchParams();
       tickers.forEach((ticker, index) => {
         params.set(`tickers[${index}][exchange]`, "NSE");
         params.set(`tickers[${index}][symbol]`, ticker.symbol);
       });
       params.set("_routes", "routes/_protected.market.ltps");
-      window.open(
-        `https://championjournal.com/market/ltps.data?${params}`,
-        "_blank",
-        "noopener",
+      window.open(`${baseUrl}/ltps.data?${params}`, "_blank", "noopener");
+    } else {
+      showNotification(
+        "No LTP import URL configured in settings.ltpImportBaseUrl.",
+        "error",
+        0,
       );
     }
     settingsPop?.openLtpImport(tickers.length);

@@ -119,7 +119,7 @@ class AppNavbar extends HTMLElement {
                   <span aria-hidden="true">${isDark ? "☀" : "☾"}</span>${isDark ? "Light theme" : "Dark theme"}
                 </button>
                 <button data-act="ltp" title="Import LTP data" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
-                  <span aria-hidden="true">↗</span>Import LTP
+                  <span aria-hidden="true">↙</span>Import LTP
                 </button>
                 <button data-act="backup" title="Journal JSON Backup & Data Manager" class="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-gray-12 hover:bg-gray-a4">
                   <span aria-hidden="true">▤</span>DB-JSON / Backup
