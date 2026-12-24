@@ -7,6 +7,12 @@ import {
 import { todayISO } from "./formatters.js";
 import { normalizeLtpMapKeys } from "./journal-migrations.js";
 import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
+import {
+  setIsCompactTable as saveCompactTableState,
+  loadLocalUISettings,
+  saveLocalHiddenColumns,
+  saveLocalTheme,
+} from "./local-ui-settings.js";
 
 /**
  * @typedef {import('./journal-storage.js').JournalDatabase} JournalDatabase
@@ -18,8 +24,8 @@ import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
 let state = loadJournalDB();
 const listeners = new Set();
 
-function notify() {
-  saveJournalDB(state);
+function notify(persist = true) {
+  if (persist) saveJournalDB(state);
   listeners.forEach((fn) => fn(state));
 }
 
@@ -59,10 +65,15 @@ const withJournal = (fn) =>
 
 /** @param {'light'|'dark'} [theme] */
 export function setTheme(theme) {
-  setState((d) => {
-    d.settings.theme =
-      theme || (d.settings.theme === "dark" ? "light" : "dark");
-  });
+  const currentTheme = loadLocalUISettings().theme;
+  const nextTheme = theme || (currentTheme === "dark" ? "light" : "dark");
+  saveLocalTheme(nextTheme);
+  notify(false);
+}
+
+export function setCompactTable(isCompactTable) {
+  saveCompactTableState(isCompactTable);
+  notify(false);
 }
 
 /** @param {string} journalId */
@@ -194,13 +205,15 @@ export function setLtpMap(ltpMap) {
 
 /** @param {'trade'|'positionManager'} gridKey @param {string[]} columns */
 export function setVisibleColumns(gridKey, columns) {
-  setState((d) => {
-    const catalog = gridKey === "trade" ? TRADE_GRID_COLUMNS : PM_GRID_COLUMNS;
-    d.settings.hiddenColumns ||= {};
-    d.settings.hiddenColumns[gridKey] = catalog
+  const catalog = gridKey === "trade" ? TRADE_GRID_COLUMNS : PM_GRID_COLUMNS;
+  const hiddenColumns = {
+    ...loadLocalUISettings().hiddenColumns,
+    [gridKey]: catalog
       .map((column) => column.key)
-      .filter((key) => !columns.includes(key));
-  });
+      .filter((key) => !columns.includes(key)),
+  };
+  saveLocalHiddenColumns(hiddenColumns);
+  notify(false);
 }
 
 /** @param {{ label: string, date: string, amount: number }} adj */

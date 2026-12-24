@@ -135,7 +135,7 @@ export function mountPage() {
     table.data = {
       mode: "trade",
       rows: ui.computed,
-      visibleColumns: getVisibleColumns(st.settings, "trade"),
+      visibleColumns: getVisibleColumns("trade"),
     };
   }
 
@@ -153,11 +153,10 @@ export function mountPage() {
   });
   toolbar.addEventListener("export-click", () => exportTradesCsv(ui.computed));
   toolbar.addEventListener("open-settings", () => {
-    const st = getState();
     settingsPop.openColumns({
       gridKey: "trade",
       catalog: TRADE_GRID_COLUMNS,
-      visibleColumns: getVisibleColumns(st.settings, "trade"),
+      visibleColumns: getVisibleColumns("trade"),
       defaultColumns: DEFAULT_TRADE_COLUMNS,
     });
   });

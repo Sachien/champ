@@ -8,6 +8,7 @@ import {
   getState,
   getActiveJournal,
   subscribe,
+  setCompactTable,
   updateTrade,
   setLtpOverride,
 } from "../core/store.js";
@@ -24,6 +25,7 @@ import {
   getVisibleColumns,
 } from "../core/journal-storage.js";
 import { PM_GRID_COLUMNS } from "../core/columns-config.js";
+import { getIsCompactTable } from "../core/local-ui-settings.js";
 
 let ltpMemoryCache = {
   marketApiUrl: "",
@@ -95,7 +97,7 @@ export function mountPage() {
     table.data = {
       mode: "pm",
       rows: ui.openRows,
-      visibleColumns: getVisibleColumns(st.settings, "positionManager"),
+      visibleColumns: getVisibleColumns("positionManager"),
     };
   }
 
@@ -107,21 +109,28 @@ export function mountPage() {
     ui.sortRules = [e.detail];
     render();
   });
-  toolbar.addEventListener("refresh-ltp", () => refreshQuotes({ manual: true }));
+  toolbar.addEventListener("refresh-ltp", () =>
+    refreshQuotes({ manual: true }),
+  );
   document.addEventListener(
     "open-delta-details",
     (event) => settingsPop.openDeltaDetails(event.detail),
     { signal: pageController.signal },
   );
   toolbar.addEventListener("open-settings", () => {
-    const st = getState();
     settingsPop.openColumns({
       gridKey: "positionManager",
       catalog: PM_GRID_COLUMNS,
-      visibleColumns: getVisibleColumns(st.settings, "positionManager"),
+      visibleColumns: getVisibleColumns("positionManager"),
       defaultColumns: DEFAULT_PM_COLUMNS,
+      isCompactTable: getIsCompactTable(),
     });
   });
+  document.addEventListener(
+    "compact-table-change",
+    (event) => setCompactTable(event.detail.isCompactTable),
+    { signal: pageController.signal },
+  );
 
   document.addEventListener(
     "inline-edit-sl",

@@ -12,12 +12,13 @@ import {
 import { showNotification } from "../utils/notifications.js";
 import { markFirebaseJournalCurrent } from "../core/firebase-save.js";
 import { setMarketApiBaseUrl } from "../core/market-api.js";
+import { loadLocalUISettings } from "../core/local-ui-settings.js";
 
-function applyTheme(state) {
+function applyTheme() {
   const root = document.documentElement;
   root.classList.remove("light", "dark", "light-theme", "dark-theme");
   root.classList.add(
-    ...(state.settings?.theme === "dark"
+    ...(loadLocalUISettings().theme === "dark"
       ? ["dark", "dark-theme"]
       : ["light", "light-theme"]),
   );
@@ -27,7 +28,7 @@ function applyMarketApiBaseUrl(state) {
   setMarketApiBaseUrl(state.settings?.marketApiBaseUrl || "");
 }
 
-applyTheme(getState());
+applyTheme();
 applyMarketApiBaseUrl(getState());
 subscribe(applyTheme);
 subscribe(applyMarketApiBaseUrl);

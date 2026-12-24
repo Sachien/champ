@@ -31,6 +31,7 @@ import {
 import { todayISO } from "../core/formatters.js";
 import { saveFirebaseJournalIfChanged } from "../core/firebase-save.js";
 import { showNotification } from "../utils/notifications.js";
+import { loadLocalUISettings } from "../core/local-ui-settings.js";
 
 /**
  * Attaches common navbar & modal event listeners on a page root.
@@ -68,7 +69,7 @@ export function wireSharedShell(getComputedTrades, signal) {
     if (!navbar) return;
     navbar.journals = st.journals;
     navbar.setAttribute("journal-id", j.id);
-    navbar.setAttribute("theme", st.settings?.theme || "light");
+    navbar.setAttribute("theme", loadLocalUISettings().theme);
   };
 
   const openTradeById = (id) => {

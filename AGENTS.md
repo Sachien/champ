@@ -33,7 +33,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ### Non-Negotiable Rules
 
 1. **Zero Custom Backend**: `src/app/core/journal-engine.js` calculates trade metrics, P&L, R-multiples, open risk, and exposure using pure helpers from `src/app/core/ltp-quotes.js`; period summary aggregation runs in `src/app/core/summary-engine.js`.
-2. **Single-JSON User Data**: All user data persists as one JSON object in `localStorage` (`champion_journal_db_v9`). The latest 25 valid save snapshots are retained under `champion_journal_db_v9_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. Legacy database keys are read through the migration module and written to the current v9 key after migration.
+2. **Single-JSON User Data**: Journal data persists as one JSON object in `localStorage` (`champion_journal_db_v10`). The latest 25 valid save snapshots are retained under `champion_journal_db_v10_backups`; the first `saveBackup()` call runs immediately and subsequent calls within one second are skipped. Legacy database keys are read through the migration module and written to the current v10 key after migration. The v9-to-v10 migration moves `theme` and `hiddenColumns` to `champion_journal_settings`, preserving an existing local settings entry.
 3. **Market Data Isolation**: `src/app/core/market-api.js` handles read-only quote fetching with deterministic mock fallback. Pasted LTP snapshots are separately parsed and persisted per journal in `ltpMap`.
 4. **Firebase Sync**: `src/app/core/firebase.js` owns Google authentication and Firebase Realtime Database access. When Firebase auth resolves to a signed-in user, the root JSON is fetched and imported through `importDatabase()`, which persists it with `saveJournalDB()`. Cloud writes come from the navbar Save action or a page-hidden/page-exit save, require an authenticated user plus Firebase write permission, and skip a database JSON identical to the last successful save when comparing all fields except `lastSavedAt`.
 5. **File Size Target**: Keep every `.js` and `.html` file at or below 250 lines. Split larger files into focused modules without changing user-facing behavior.
@@ -46,13 +46,11 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 ```json
 {
   "activeJournalId": "journal-user",
-  "version": 9,
+  "version": 10,
   "lastSavedAt": "12/18/2026, 5:30:00 PM",
   "settings": {
-    "theme": "light",
     "marketApiBaseUrl": "",
-    "ltpImportBaseUrl": "",
-    "hiddenColumns": { "trade": ["..."], "positionManager": ["..."] }
+    "ltpImportBaseUrl": ""
   },
   "journals": [
     {
@@ -120,7 +118,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 
 ## 4. Store, Market API & Engine Signatures
 
-- **`src/app/core/store.js`**: `getState()`, `setState(updater)`, `subscribe(listener)`, `getActiveJournal(db)`, `setActiveJournal(journalId)`, `setTheme(theme)`, `addTrade(input)`, `updateTrade(id, patch)`, `addTradeLeg(tradeId, leg)`, `deleteTradeLeg(tradeId, legId)`, `addTradeNote(tradeId, text)`, `setLtpOverride(symbol, price)`, `setLtpMap(ltpMap)`, `setVisibleColumns(gridKey, cols)` (persists the inverse in `hiddenColumns`), `addAdjustment(adj)`, `deleteAdjustment(id)`, `importDatabase(jsonStr)`, `resetDatabase()`.
+- **`src/app/core/store.js`**: `getState()`, `setState(updater)`, `subscribe(listener)`, `getActiveJournal(db)`, `setActiveJournal(journalId)`, `setTheme(theme)` and `setVisibleColumns(gridKey, cols)` (persist browser-local preferences separately from journal data), `addTrade(input)`, `updateTrade(id, patch)`, `addTradeLeg(tradeId, leg)`, `deleteTradeLeg(tradeId, legId)`, `addTradeNote(tradeId, text)`, `setLtpOverride(symbol, price)`, `setLtpMap(ltpMap)`, `addAdjustment(adj)`, `deleteAdjustment(id)`, `importDatabase(jsonStr)`, `resetDatabase()`.
 - **`src/app/core/market-api.js`**:
   - `parseStockListResponse(data)` -> `{ ltps, ltpMap, timestamp }`; converts naive UTC timestamps to local time, rolls `latestDate` back to the previous working day (skipping weekends and `HOLIDAYS` in `src/app/utils/dates.js`) when local time is before `09:15` or the date is a non-working day, maps `last_price` to `latestDate`, and maps `last_price - change` to the previous working day.
   - `parseLtpResponse(jsonString)` -> quote map keyed by plain symbol, with `{ ltp }`; response `close` becomes `ltp`.
@@ -155,7 +153,7 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - Download DB saves the current database JSON. Download backups saves all retained snapshots as a JSON array. Both filenames include the download date and time.
 - The JSON/Backup dialog lists saved snapshots by `lastSavedAt`; selecting one fills the editor only. Import remains an explicit action. The dialog has no Copy or Paste buttons.
 - Trade detail leg entry/exit charges use the Equity/Futures calculator. An EXIT cannot exceed the remaining open quantity.
-- Position Manager includes RPT and column settings show each column's description, falling back to its label when no separate description is defined.
+- Position Manager includes RPT and column settings show each column's description, falling back to its label when no separate description is defined. The Position Manager Compact checkbox starts unchecked each app load and temporarily hides the `compactPMTable` keys without saving the toggle.
 
 ### LTP Import Flow
 

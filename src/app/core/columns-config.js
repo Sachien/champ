@@ -88,6 +88,28 @@ export const PM_GRID_COLUMNS = [
   { key: "recentNote", label: "Recent Note", align: "left" },
 ];
 
+export const compactPMTable = [
+  "sno",
+  "type",
+  "timeframe",
+  "date",
+  "days",
+  "tradingDays",
+  "openPct",
+  "exposure",
+  "openRisk",
+  "unrealisedProfit",
+  "rpt",
+  "openQty",
+  "entry",
+  "sl",
+  "currentSl",
+  "slPct",
+  "oneR",
+  "tags",
+  "recentNote",
+];
+
 export const SORTABLE_COLUMNS = [
   { key: "sno", label: "#" },
   { key: "symbol", label: "Symbol" },

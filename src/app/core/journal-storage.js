@@ -1,19 +1,28 @@
 import { createDefaultJournalDB } from "./journal-defaults.js";
-import { TRADE_GRID_COLUMNS, PM_GRID_COLUMNS } from "./columns-config.js";
+import {
+  TRADE_GRID_COLUMNS,
+  PM_GRID_COLUMNS,
+  compactPMTable,
+} from "./columns-config.js";
 import {
   migrateJournalDatabase,
   readStoredJournalJSON,
 } from "./journal-migrations.js";
+import {
+  getIsCompactTable,
+  loadLocalUISettings,
+} from "./local-ui-settings.js";
 export {
   createDefaultJournalDB,
   DEFAULT_TRADE_COLUMNS,
   DEFAULT_PM_COLUMNS,
 } from "./journal-defaults.js";
 
-const version = 9;
+const version = 10;
 const keyPrefix = "champion_journal_db_v";
 export const STORAGE_KEY = `${keyPrefix}${version}`;
 export const BACKUP_STORAGE_KEY = `${STORAGE_KEY}_backups`;
+export const LOCAL_UI_SETTINGS_KEY = `${STORAGE_KEY}_settings`;
 let backupCooldownTimer = null;
 
 function saveBackupThrottled() {
@@ -77,10 +86,8 @@ function saveBackupThrottled() {
 
 /**
  * @typedef {Object} JournalSettings
- * @property {'light'|'dark'} theme
  * @property {string} marketApiBaseUrl
  * @property {string} ltpImportBaseUrl
- * @property {Record<string, string[]>} hiddenColumns
  */
 
 /**
@@ -121,8 +128,11 @@ const columnCatalogs = {
   positionManager: PM_GRID_COLUMNS,
 };
 
-export function getVisibleColumns(settings, gridKey) {
-  const hidden = settings?.hiddenColumns?.[gridKey] || [];
+export function getVisibleColumns(gridKey) {
+  const hidden =
+    gridKey === "positionManager" && getIsCompactTable()
+      ? compactPMTable
+      : loadLocalUISettings().hiddenColumns[gridKey] || [];
   return columnCatalogs[gridKey]
     .map((column) => column.key)
     .filter((key) => !hidden.includes(key));

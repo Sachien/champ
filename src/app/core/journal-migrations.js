@@ -1,4 +1,5 @@
 import { todayISO } from "./formatters.js";
+import { LOCAL_UI_SETTINGS_KEY } from "./journal-storage.js";
 
 /** Finds the newest available stored journal JSON, including supported old keys. */
 export function readStoredJournalJSON(keyPrefix, currentVersion) {
@@ -122,6 +123,26 @@ function migrateLtpImportBaseUrl(database) {
   return true;
 }
 
+/** v9-to-v10 migration: moves browser-local settings out of the journal database. */
+function migrateLocalUISettings(database) {
+  const settings = (database.settings ||= {});
+  const hasLegacySettings =
+    Object.hasOwn(settings, "theme") ||
+    Object.hasOwn(settings, "hiddenColumns");
+
+  if (hasLegacySettings) {
+    const localSettings = {};
+    if (Object.hasOwn(settings, "theme")) localSettings.theme = settings.theme;
+    if (Object.hasOwn(settings, "hiddenColumns"))
+      localSettings.hiddenColumns = settings.hiddenColumns;
+    localStorage.setItem(LOCAL_UI_SETTINGS_KEY, JSON.stringify(localSettings));
+  }
+
+  delete settings.theme;
+  delete settings.hiddenColumns;
+  return hasLegacySettings;
+}
+
 /** Removes the local storage key used by the retired previous-LTP feature. */
 function removeRetiredPreviousLtpStorage(storageKey) {
   try {
@@ -141,6 +162,7 @@ export function migrateJournalDatabase(database, storageKey, currentVersion) {
     7: migrateLtpOverrideHistory,
     8: migrateMarketApiBaseUrl,
     9: migrateLtpImportBaseUrl,
+    10: migrateLocalUISettings,
   };
   while (sourceVersion < currentVersion) {
     sourceVersion += 1;
