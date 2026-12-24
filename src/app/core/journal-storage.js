@@ -8,10 +8,7 @@ import {
   migrateJournalDatabase,
   readStoredJournalJSON,
 } from "./journal-migrations.js";
-import {
-  getIsCompactTable,
-  loadLocalUISettings,
-} from "./local-ui-settings.js";
+import { getIsCompactTable, loadLocalUISettings } from "./local-ui-settings.js";
 export {
   createDefaultJournalDB,
   DEFAULT_TRADE_COLUMNS,
@@ -23,6 +20,7 @@ const keyPrefix = "champion_journal_db_v";
 export const STORAGE_KEY = `${keyPrefix}${version}`;
 export const BACKUP_STORAGE_KEY = `${STORAGE_KEY}_backups`;
 export const LOCAL_UI_SETTINGS_KEY = `${STORAGE_KEY}_settings`;
+export const LTP_CACHE_KEY = `${STORAGE_KEY}_ltp_cache`;
 let backupCooldownTimer = null;
 
 function saveBackupThrottled() {

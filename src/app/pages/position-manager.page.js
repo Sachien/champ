@@ -27,33 +27,20 @@ import {
 import { PM_GRID_COLUMNS } from "../core/columns-config.js";
 import { getIsCompactTable } from "../core/local-ui-settings.js";
 
-let ltpMemoryCache = {
-  marketApiUrl: "",
-  apiLtpMap: null,
-  ltpStatus: "",
-};
-
 export function mountPage() {
   const statCard = document.querySelector("app-stat-card");
   const toolbar = document.querySelector("app-toolbar");
   const viewSlot = document.querySelector("#view-slot");
   const settingsPop = document.querySelector("app-settings-popover");
 
-  const initialMarketApiUrl = String(
-    getState().settings?.marketApiBaseUrl || "",
-  ).trim();
-  const hasWarmCache =
-    Boolean(initialMarketApiUrl) &&
-    ltpMemoryCache.marketApiUrl === initialMarketApiUrl &&
-    ltpMemoryCache.apiLtpMap !== null;
-
   const ui = {
     quickFilter: "all",
     sortRules: [],
-    apiLtpMap: hasWarmCache ? ltpMemoryCache.apiLtpMap : {},
+    apiLtpMap: {},
     isRefreshingLtp: false,
-    ltpStatus: hasWarmCache ? ltpMemoryCache.ltpStatus : "",
-    lastMarketApiUrl: hasWarmCache ? ltpMemoryCache.marketApiUrl : "",
+    ltpStatus: "",
+    ltpUpdatedAt: "",
+    lastMarketApiUrl: "",
     openRows: [],
     allTrades: [],
   };
@@ -90,6 +77,7 @@ export function mountPage() {
     toolbar.setAttribute("total-count", String(openOnly.length));
     toolbar.setAttribute("ltp-loading", String(ui.isRefreshingLtp));
     toolbar.setAttribute("ltp-status", ui.ltpStatus);
+    toolbar.setAttribute("ltp-updated-at", ui.ltpUpdatedAt);
 
     viewSlot.innerHTML = "";
     const table = document.createElement("app-trade-table");
@@ -149,10 +137,10 @@ export function mountPage() {
       getState().settings?.marketApiBaseUrl || "",
     ).trim();
     if (!marketApiUrl) {
-      ltpMemoryCache = { marketApiUrl: "", apiLtpMap: null, ltpStatus: "" };
       ui.lastMarketApiUrl = "";
       ui.apiLtpMap = {};
       ui.ltpStatus = "";
+      ui.ltpUpdatedAt = "";
       if (manual) {
         showNotification(
           "No Market API URL configured in settings.marketApiBaseUrl.",
@@ -160,16 +148,6 @@ export function mountPage() {
         );
       }
       render();
-      return;
-    }
-    if (
-      !manual &&
-      ltpMemoryCache.marketApiUrl === marketApiUrl &&
-      ltpMemoryCache.apiLtpMap !== null
-    ) {
-      ui.lastMarketApiUrl = marketApiUrl;
-      ui.apiLtpMap = ltpMemoryCache.apiLtpMap;
-      ui.ltpStatus = ltpMemoryCache.ltpStatus;
       return;
     }
     const openSymbols = ui.allTrades
@@ -181,7 +159,10 @@ export function mountPage() {
     ui.isRefreshingLtp = true;
     toolbar.setAttribute("ltp-loading", "true");
     try {
-      const { ltpMap, failedSymbols, allFailed } = await fetchLTPs(openSymbols);
+      const { ltpMap, failedSymbols, allFailed, updatedAt } = await fetchLTPs(
+        openSymbols,
+        { forceRefresh: manual },
+      );
       if (pageController.signal.aborted) return;
       const retainedFailedQuotes = Object.fromEntries(
         failedSymbols
@@ -190,11 +171,7 @@ export function mountPage() {
       );
       ui.apiLtpMap = { ...retainedFailedQuotes, ...(ltpMap || {}) };
       ui.ltpStatus = allFailed ? "error" : "success";
-      ltpMemoryCache = {
-        marketApiUrl,
-        apiLtpMap: ui.apiLtpMap,
-        ltpStatus: ui.ltpStatus,
-      };
+      if (updatedAt) ui.ltpUpdatedAt = updatedAt;
       if (allFailed) {
         showNotification(
           "CMP could not be fetched. Showing older prices.",

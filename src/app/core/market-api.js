@@ -1,26 +1,29 @@
 import { todayISO } from "./formatters.js";
 import { getPreviousWorkingDayISO, isWorkingDay } from "../utils/dates.js";
+import {
+  clearStoredMarketLtpCache,
+  loadStoredMarketLtpCache,
+  saveStoredMarketLtpCache,
+} from "./market-ltp-cache.js";
+
+export { parseLtpResponse } from "./market-ltp-parser.js";
 
 /**
- * @typedef {Object} LtpQuote
- * @property {string} symbol
- * @property {number} ltp
- * @property {number} prevClose
- * @property {number} change
- * @property {number} changePct
- * @property {string} updatedAt
+ * @typedef {Object} ParsedStockListResponse
+ * @property {Record<string, Record<string, number>>} ltpMap
+ * @property {string[]} failedSymbols
+ * @property {boolean} allFailed
+ * @property {string} [updatedAt]
+ * @property {string} [timestamp]
  */
 
 /**
- * @typedef {Object} LtpResponse
- * @property {LtpQuote[]} ltps
+ * @typedef {Object} FetchLtpResponse
  * @property {Record<string, Record<string, number>>} ltpMap
  * @property {string[]} failedSymbols
  * @property {boolean} allFailed
  * @property {string} [timestamp]
  */
-
-const ltpCache = new Map();
 
 function utcTimestampToLocalDateISO(timestamp) {
   const raw = String(timestamp || "").trim();
@@ -43,9 +46,9 @@ function utcTimestampToLocalDateISO(timestamp) {
 }
 
 /**
- * Converts a stock list API response into normalized quotes and a dated LTP map.
+ * Converts a stock list API response into a dated LTP map.
  * @param {{ stocks?: Array<Object>, timestamp?: string }} data
- * @returns {LtpResponse}
+ * @returns {ParsedStockListResponse}
  */
 export function parseStockListResponse(data) {
   if (!Array.isArray(data?.stocks)) {
@@ -55,7 +58,6 @@ export function parseStockListResponse(data) {
   const latestDate = utcTimestampToLocalDateISO(timestamp);
   const prevDate = getPreviousWorkingDayISO(latestDate);
 
-  const ltps = [];
   const ltpMap = {};
   const failedSymbols = [];
   for (const stock of data.stocks) {
@@ -68,28 +70,17 @@ export function parseStockListResponse(data) {
     }
     const ltp = Number(stock?.last_price);
     const change = Number(stock?.change);
-    const changePct = Number(stock?.percent_change);
     if (!symbol || !Number.isFinite(ltp) || ltp <= 0) continue;
 
     const prevClose = Number.isFinite(change)
       ? Number((ltp - change).toFixed(4))
       : null;
-    const quote = {
-      symbol,
-      ltp,
-      prevClose,
-      change: Number.isFinite(change) ? change : 0,
-      changePct: Number.isFinite(changePct) ? changePct : 0,
-      updatedAt: timestamp || latestDate,
-    };
-    ltps.push(quote);
     ltpMap[symbol] = {
       ...(prevClose !== null && prevClose > 0 ? { [prevDate]: prevClose } : {}),
       [latestDate]: ltp,
     };
   }
   return {
-    ltps,
     ltpMap,
     failedSymbols,
     allFailed:
@@ -97,70 +88,6 @@ export function parseStockListResponse(data) {
       data.stocks.every((stock) => Boolean(stock?.error)),
     timestamp,
   };
-}
-
-/**
- * Converts a copied market LTP response into an NSE quote map.
- * @param {string} jsonString
- * @returns {Record<string, { ltp: number }>}
- */
-export function parseLtpResponse(jsonString) {
-  let data;
-  try {
-    data = JSON.parse(jsonString);
-  } catch {
-    throw new Error("Paste a valid JSON LTP response");
-  }
-  if (Array.isArray(data) && !Array.isArray(data.ltps)) {
-    const symbolIndices = data.flatMap((value, index) =>
-      value === "symbol" && typeof data[index + 1] === "string"
-        ? [index + 1]
-        : [],
-    );
-    // Compact server payloads may omit repeated field names; symbols appear after their quote values.
-    const candidates = [
-      ...symbolIndices,
-      ...data.flatMap((value, index) =>
-        typeof value === "string" &&
-        /^[A-Z][A-Z0-9._&-]+$/.test(value) &&
-        !["NSE", "NFO", "BSE", "symbol"].includes(value)
-          ? [index]
-          : [],
-      ),
-    ].filter((index, position, all) => all.indexOf(index) === position);
-
-    const quotes = {};
-    for (const index of candidates) {
-      const symbol = data[index];
-      const numbers = data
-        .slice(0, index)
-        .filter((value) => typeof value === "number");
-      const ltp = numbers.at(-2);
-      if (!Number.isFinite(ltp) || ltp <= 0) continue;
-      quotes[symbol] = { ltp };
-    }
-    if (Object.keys(quotes).length) return quotes;
-    throw new Error("LTP response must contain a non-empty ltps array");
-  }
-  if (!Array.isArray(data?.ltps) || data.ltps.length === 0) {
-    throw new Error("LTP response must contain a non-empty ltps array");
-  }
-
-  return Object.fromEntries(
-    data.ltps.map((item, index) => {
-      const symbol =
-        typeof item?.ticker?.symbol === "string"
-          ? item.ticker.symbol.trim()
-          : "";
-      const ltp = Number(item?.close);
-      if (!symbol || !Number.isFinite(ltp) || ltp <= 0) {
-        throw new Error(
-          `LTP response contains an invalid quote at index ${index}`,
-        );
-      }
-      return [symbol, { ltp }];
-    }),
-  );
 }
 
 /** External read-only stock API base URL. */
@@ -176,16 +103,17 @@ export function setMarketApiBaseUrl(baseUrl) {
 
 /** Clears cached LTP entries. */
 export function clearMarketCache() {
-  ltpCache.clear();
+  clearStoredMarketLtpCache();
 }
 
 /**
  * Fetches Last Traded Prices from GET /stock/list?symbols=...&res=num.
  * Isolated from user journal storage; throws on network or HTTP errors so callers can fall back.
  * @param {string[]} symbols
- * @returns {Promise<LtpResponse>}
+ * @param {{ forceRefresh?: boolean }} [options]
+ * @returns {Promise<FetchLtpResponse>}
  */
-export async function fetchLTPs(symbols) {
+export async function fetchLTPs(symbols, { forceRefresh = false } = {}) {
   const unique = [
     ...new Set(
       (symbols || [])
@@ -198,14 +126,40 @@ export async function fetchLTPs(symbols) {
     ),
   ];
   if (!marketApiBaseUrl || unique.length === 0) {
-    return { ltps: [], ltpMap: {} };
+    return { ltpMap: {}, failedSymbols: [], allFailed: false };
   }
 
-  const url = `${marketApiBaseUrl}/stock/list?symbols=${encodeURIComponent(unique.join(","))}&res=num`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  const parsed = parseStockListResponse(data);
-  parsed.ltps.forEach((q) => ltpCache.set(`NSE:${q.symbol}`, q));
-  return parsed;
+  const cacheDate = todayISO();
+  const cached = loadStoredMarketLtpCache(cacheDate);
+  const cachedLtpMap = cached?.ltpMap || {};
+  let updatedAt = cached?.updatedAt || "";
+  const missingSymbols = forceRefresh
+    ? unique
+    : unique.filter((symbol) => !Object.hasOwn(cachedLtpMap, symbol));
+  let apiResponse = null;
+  if (missingSymbols.length) {
+    const url = `${marketApiBaseUrl}/stock/list?symbols=${encodeURIComponent(missingSymbols.join(","))}&res=num`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    apiResponse = parseStockListResponse(await res.json());
+    Object.assign(cachedLtpMap, apiResponse.ltpMap);
+    if (Object.keys(apiResponse.ltpMap).length) {
+      updatedAt = saveStoredMarketLtpCache(cacheDate, cachedLtpMap);
+    }
+  }
+
+  const ltpMap = Object.fromEntries(
+    unique
+      .filter((symbol) => Object.hasOwn(cachedLtpMap, symbol))
+      .map((symbol) => [symbol, cachedLtpMap[symbol]]),
+  );
+  return {
+    ltpMap,
+    failedSymbols: apiResponse?.failedSymbols || [],
+    allFailed:
+      Boolean(apiResponse?.allFailed) &&
+      (forceRefresh || Object.keys(ltpMap).length === 0),
+    ...(updatedAt ? { updatedAt } : {}),
+    ...(apiResponse?.timestamp ? { timestamp: apiResponse.timestamp } : {}),
+  };
 }

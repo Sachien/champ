@@ -9,6 +9,7 @@
  * - total-count: number of matching trades
  * - ltp-loading: 'true' while refreshing API LTPs on positions page
  * - ltp-status: 'success' | 'error' | '' for CMP API status dot
+ * - ltp-updated-at: local timestamp when cached quotes were last updated
  *
  * Custom Events:
  * - tab-change: { detail: { tab } }
@@ -19,6 +20,7 @@
  */
 import { SORTABLE_COLUMNS } from "../core/columns-config.js";
 import { esc } from "../core/formatters.js";
+import { formatLtpAge, startLtpAgeRefresh } from "../utils/ltp-age.js";
 
 const QUICK_FILTERS = [
   { key: "all", label: "All Trades" },
@@ -40,11 +42,17 @@ class AppToolbar extends HTMLElement {
       "total-count",
       "ltp-loading",
       "ltp-status",
+      "ltp-updated-at",
     ];
   }
 
   connectedCallback() {
     this.render();
+    this.ageTimer = startLtpAgeRefresh(this);
+  }
+
+  disconnectedCallback() {
+    window.clearInterval(this.ageTimer);
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
@@ -67,6 +75,7 @@ class AppToolbar extends HTMLElement {
     const totalCount = this.getAttribute("total-count") || "0";
     const ltpLoading = this.getAttribute("ltp-loading") === "true";
     const ltpStatus = this.getAttribute("ltp-status") || "";
+    const ltpAge = formatLtpAge(this.getAttribute("ltp-updated-at"));
     const ltpStatusDot =
       ltpStatus === "success"
         ? `<span aria-label="CMP API loaded" class="absolute -top-1 -right-1 h-2 w-2 rounded-full" style="background-color: var(--green-9)"></span>`
@@ -130,7 +139,7 @@ class AppToolbar extends HTMLElement {
               : ""
           }
         </div>
-        <div class="flex items-center gap-2 flex-wrap justify-end">
+        <div class="flex items-start gap-2 flex-wrap justify-end">
           ${
             mode === "trade" && activeTab === "Metrics"
               ? `
@@ -141,7 +150,10 @@ class AppToolbar extends HTMLElement {
           ${
             mode === "positions"
               ? `
-            <button data-act="refresh-ltp" ${ltpLoading ? "disabled" : ""} class="relative inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12 disabled:opacity-60" title="Refresh CMP from API">${ltpLoading ? "Refreshing…" : "↻ CMP"}${ltpStatusDot}</button>
+            <div class="flex flex-col items-center gap-0.5">
+              <button data-act="refresh-ltp" ${ltpLoading ? "disabled" : ""} class="relative inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12 disabled:opacity-60" title="Refresh CMP from API">${ltpLoading ? "Refreshing…" : "↻ CMP"}${ltpStatusDot}</button>
+              ${ltpAge ? `<span data-role="ltp-age" class="text-[10px] leading-none text-gray-11">${esc(ltpAge)}</span>` : ""}
+            </div>
           `
               : ""
           }
