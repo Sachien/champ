@@ -75,7 +75,13 @@ export function computeTradeMetrics(
       ? ((dir * (avgExit - avgEntry)) / avgEntry) * 100
       : null;
 
-  const { cmp, cmpSource, cmpDate } = resolveCmpQuote(trade.symbol, avgEntry, ltpMap, ltpOverrides, apiLtpMap);
+  const { cmp, cmpSource, cmpDate } = resolveCmpQuote(
+    trade.symbol,
+    avgEntry,
+    ltpMap,
+    ltpOverrides,
+    apiLtpMap,
+  );
   const changePct =
     trade.type === "Short"
       ? cmp > 0
@@ -95,7 +101,12 @@ export function computeTradeMetrics(
     trade.type === "Short"
       ? avgEntry - (initialSl - avgEntry)
       : avgEntry + (avgEntry - initialSl);
-  const deltaDetails = getTradeLtpDeltaDetails(trade, ltpMap, ltpOverrides, apiLtpMap);
+  const deltaDetails = getTradeLtpDeltaDetails(
+    trade,
+    ltpMap,
+    ltpOverrides,
+    apiLtpMap,
+  );
 
   let outcome = "open";
   if (isClosed) {
@@ -218,6 +229,10 @@ export function computePositionKPIs(trades, currentYear = "2026") {
     0,
   );
   const unrealisedR = openTrades.reduce((s, t) => s + t.unrealisedR, 0);
+  const todaysChange = openTrades.reduce(
+    (s, t) => s + (t.deltaChanges ?? 0),
+    0,
+  );
 
   const sortedClosed = [...closedTrades].sort((a, b) =>
     (b.latestExitDate || "").localeCompare(a.latestExitDate || ""),
@@ -234,6 +249,7 @@ export function computePositionKPIs(trades, currentYear = "2026") {
     openRiskR,
     unrealisedProfit,
     unrealisedR,
+    todaysChange,
     last10,
     thisYear,
     allTime,
