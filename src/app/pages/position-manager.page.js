@@ -181,15 +181,26 @@ export function mountPage() {
     ui.isRefreshingLtp = true;
     toolbar.setAttribute("ltp-loading", "true");
     try {
-      const { ltpMap } = await fetchLTPs(openSymbols);
+      const { ltpMap, failedSymbols, allFailed } = await fetchLTPs(openSymbols);
       if (pageController.signal.aborted) return;
-      ui.apiLtpMap = ltpMap || {};
-      ui.ltpStatus = "success";
+      const retainedFailedQuotes = Object.fromEntries(
+        failedSymbols
+          .filter((symbol) => ui.apiLtpMap[symbol])
+          .map((symbol) => [symbol, ui.apiLtpMap[symbol]]),
+      );
+      ui.apiLtpMap = { ...retainedFailedQuotes, ...(ltpMap || {}) };
+      ui.ltpStatus = allFailed ? "error" : "success";
       ltpMemoryCache = {
         marketApiUrl,
         apiLtpMap: ui.apiLtpMap,
         ltpStatus: ui.ltpStatus,
       };
+      if (allFailed) {
+        showNotification(
+          "CMP could not be fetched. Showing older prices.",
+          "warning",
+        );
+      }
     } catch (err) {
       if (pageController.signal.aborted) return;
       console.error("Failed to fetch live LTPs:", err);

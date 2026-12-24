@@ -15,6 +15,8 @@ import { getPreviousWorkingDayISO, isWorkingDay } from "../utils/dates.js";
  * @typedef {Object} LtpResponse
  * @property {LtpQuote[]} ltps
  * @property {Record<string, Record<string, number>>} ltpMap
+ * @property {string[]} failedSymbols
+ * @property {boolean} allFailed
  * @property {string} [timestamp]
  */
 
@@ -55,10 +57,15 @@ export function parseStockListResponse(data) {
 
   const ltps = [];
   const ltpMap = {};
+  const failedSymbols = [];
   for (const stock of data.stocks) {
     const symbol = String(stock?.symbol || "")
       .trim()
       .toUpperCase();
+    if (stock?.error) {
+      if (symbol) failedSymbols.push(symbol);
+      continue;
+    }
     const ltp = Number(stock?.last_price);
     const change = Number(stock?.change);
     const changePct = Number(stock?.percent_change);
@@ -81,7 +88,15 @@ export function parseStockListResponse(data) {
       [latestDate]: ltp,
     };
   }
-  return { ltps, ltpMap, timestamp };
+  return {
+    ltps,
+    ltpMap,
+    failedSymbols,
+    allFailed:
+      data.stocks.length > 0 &&
+      data.stocks.every((stock) => Boolean(stock?.error)),
+    timestamp,
+  };
 }
 
 /**
