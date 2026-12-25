@@ -148,19 +148,19 @@ class AppToolbar extends HTMLElement {
               : ""
           }
           ${
+            mode !== "summary"
+              ? `
+            <button data-act="settings" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">⚙ Table Settings</button>
+          `
+              : ""
+          }
+          ${
             mode === "positions"
               ? `
             <div class="flex flex-col items-center gap-0.5">
               <button data-act="refresh-ltp" ${ltpLoading ? "disabled" : ""} class="relative inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12 disabled:opacity-60" title="Refresh CMP from API">${ltpLoading ? "Refreshing…" : "↻ CMP"}${ltpStatusDot}</button>
               ${ltpAge ? `<span data-role="ltp-age" class="text-[10px] leading-none text-gray-11">${esc(ltpAge)}</span>` : ""}
             </div>
-          `
-              : ""
-          }
-          ${
-            mode !== "summary"
-              ? `
-            <button data-act="settings" class="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-sm font-medium text-gray-12">⚙ Settings</button>
           `
               : ""
           }
