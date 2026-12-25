@@ -80,7 +80,7 @@ export const PM_GRID_COLUMNS = [
   { key: "changePct", label: "Change %", align: "right", mono: true },
   {
     key: "deltaChanges",
-    label: "Δ Changes",
+    label: "1Day Δ",
     description: "Gross value change across two latest dates",
     align: "right",
     mono: true,

@@ -129,8 +129,8 @@ For the production bundle, run `npm ci && npm run build`; output is written to `
 - **`src/app/core/journal-engine.js`** and **`summary-engine.js`**:
   - `computeTradeMetrics(trade, ltpMap, ltpOverrides, refDate, apiLtpMap)`; API CMP lookup selects cash or the futures contract matching the trade's expiry month, then falls back to symbol-keyed overrides and imported LTPs.
 - CMP uses `resolveCmpQuote()` in `src/app/core/ltp-quotes.js` with priority: latest dated manual override → latest dated API quote (`apiLtpMap`) → latest dated imported quote (`ltpMap`) → average entry. Each symbol retains at most two dated override prices. Setting an override to `0` deletes all dated overrides for that symbol.
-- The Positions **Δ Changes** column compares the two latest dates present across `ltpOverrides`, `apiLtpMap`, and `ltpMap`, with per-date priority `Override > API > LTP`. It includes entries and exits between those dates and excludes charges. A trade must have open quantity on the earlier price date; fewer than two effective price dates or no earlier open quantity displays `—`.
-- Clicking a numeric **Δ Changes** value opens a dialog with both dates, the selected prices, and whether each price came from an imported LTP, API LTP, or manual override.
+- The Positions **1Day Δ** column compares the two latest dates present across `ltpOverrides`, `apiLtpMap`, and `ltpMap`, with per-date priority `Override > API > LTP`. It includes entries and exits between those dates and excludes charges. A trade must have open quantity on the earlier price date; fewer than two effective price dates or no earlier open quantity displays `—`.
+- Clicking a numeric **1Day Δ** value opens a dialog with both dates, the selected prices, and whether each price came from an imported LTP, API LTP, or manual override.
 - Clicking CMP shows its current value, source, and date in the edit prompt.
   - Change % is based on average entry and CMP: Long = `(CMP - avgEntry) / avgEntry * 100`; Short = `(avgEntry - CMP) / CMP * 100`. It does not use `prevClose`.
   - `filterTrades(trades, { search, quickFilter, tag, includeArchived })`

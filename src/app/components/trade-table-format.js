@@ -79,7 +79,7 @@ export function formatTableCell(row, key) {
     case "deltaChanges":
       return row[key] === null
         ? "—"
-        : `<button data-delta-details="${esc(row.id)}" class="underline decoration-dotted ${pnlCls(row[key])}" title="View Δ Changes calculation">${formatINR(row[key], 0)}</button>`;
+        : `<button data-delta-details="${esc(row.id)}" class="underline decoration-dotted ${pnlCls(row[key])}" title="View 1Day Δ calculation">${formatINR(row[key], 0)}</button>`;
     case "rr":
       return row[key] === null
         ? "—"

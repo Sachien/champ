@@ -19,7 +19,7 @@ export function openDeltaDetails(popover, { symbol, details }) {
       <td class="py-2 text-right text-gray-11">${sourceLabel(item.source)}</td>
     </tr>`;
   popover.wrapModal(
-    `Δ Changes · ${symbol}`,
+    `1Day Δ · ${symbol}`,
     `
       <p class="mb-2 text-xs text-gray-11">Prices used for the two dated value snapshots. Priority per date: override, then API LTP, then imported LTP.</p>
       <div class="overflow-x-auto">
@@ -29,7 +29,7 @@ export function openDeltaDetails(popover, { symbol, details }) {
         </table>
       </div>
       <div class="mt-3 flex justify-between border-t border-gray-6 pt-3 text-sm">
-        <span class="font-medium">Δ Changes</span>
+        <span class="font-medium">1Day Δ</span>
         <span class="font-mono-num font-medium">${formatINR(details.delta, 0)}</span>
       </div>
       <p class="mt-2 text-[11px] text-gray-11">Includes trade entries and exits between these dates. Charges are excluded.</p>
