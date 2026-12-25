@@ -1,5 +1,9 @@
 import { todayISO } from "./formatters.js";
-import { getPreviousWorkingDayISO, isWorkingDay } from "../utils/dates.js";
+import {
+  parseFuturesListResponse,
+  parseStockListResponse,
+} from "./market-api-parsers.js";
+import { getFutureLtpSnapshots } from "./ltp-quotes.js";
 import {
   clearStoredMarketLtpCache,
   loadStoredMarketLtpCache,
@@ -7,88 +11,7 @@ import {
 } from "./market-ltp-cache.js";
 
 export { parseLtpResponse } from "./market-ltp-parser.js";
-
-/**
- * @typedef {Object} ParsedStockListResponse
- * @property {Record<string, Record<string, number>>} ltpMap
- * @property {string[]} failedSymbols
- * @property {boolean} allFailed
- * @property {string} [updatedAt]
- * @property {string} [timestamp]
- */
-
-/**
- * @typedef {Object} FetchLtpResponse
- * @property {Record<string, Record<string, number>>} ltpMap
- * @property {string[]} failedSymbols
- * @property {boolean} allFailed
- * @property {string} [timestamp]
- */
-
-function utcTimestampToLocalDateISO(timestamp) {
-  const raw = String(timestamp || "").trim();
-  if (!raw) return todayISO();
-  const normalized = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(raw)
-    ? `${raw.replace(" ", "T")}Z`
-    : /^\d{4}-\d{2}-\d{2}$/.test(raw)
-      ? `${raw}T00:00:00Z`
-      : raw;
-  const date = new Date(normalized);
-  if (Number.isNaN(date.getTime())) return todayISO();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const localDate = `${year}-${month}-${day}`;
-  const minutesOfDay = date.getHours() * 60 + date.getMinutes();
-  return minutesOfDay < 9 * 60 + 15 || !isWorkingDay(localDate)
-    ? getPreviousWorkingDayISO(localDate)
-    : localDate;
-}
-
-/**
- * Converts a stock list API response into a dated LTP map.
- * @param {{ stocks?: Array<Object>, timestamp?: string }} data
- * @returns {ParsedStockListResponse}
- */
-export function parseStockListResponse(data) {
-  if (!Array.isArray(data?.stocks)) {
-    throw new Error("Stock API response must contain a stocks array");
-  }
-  const timestamp = String(data.timestamp || "");
-  const latestDate = utcTimestampToLocalDateISO(timestamp);
-  const prevDate = getPreviousWorkingDayISO(latestDate);
-
-  const ltpMap = {};
-  const failedSymbols = [];
-  for (const stock of data.stocks) {
-    const symbol = String(stock?.symbol || "")
-      .trim()
-      .toUpperCase();
-    if (stock?.error) {
-      if (symbol) failedSymbols.push(symbol);
-      continue;
-    }
-    const ltp = Number(stock?.last_price);
-    const change = Number(stock?.change);
-    if (!symbol || !Number.isFinite(ltp) || ltp <= 0) continue;
-
-    const prevClose = Number.isFinite(change)
-      ? Number((ltp - change).toFixed(4))
-      : null;
-    ltpMap[symbol] = {
-      ...(prevClose !== null && prevClose > 0 ? { [prevDate]: prevClose } : {}),
-      [latestDate]: ltp,
-    };
-  }
-  return {
-    ltpMap,
-    failedSymbols,
-    allFailed:
-      data.stocks.length > 0 &&
-      data.stocks.every((stock) => Boolean(stock?.error)),
-    timestamp,
-  };
-}
+export { parseFuturesListResponse, parseStockListResponse };
 
 /** External read-only stock API base URL. */
 let marketApiBaseUrl = "";
@@ -98,7 +21,9 @@ let marketApiBaseUrl = "";
  * @param {string} baseUrl
  */
 export function setMarketApiBaseUrl(baseUrl) {
-  marketApiBaseUrl = String(baseUrl || "").trim().replace(/\/$/, "");
+  marketApiBaseUrl = String(baseUrl || "")
+    .trim()
+    .replace(/\/$/, "");
 }
 
 /** Clears cached LTP entries. */
@@ -106,60 +31,204 @@ export function clearMarketCache() {
   clearStoredMarketLtpCache();
 }
 
-/**
- * Fetches Last Traded Prices from GET /stock/list?symbols=...&res=num.
- * Isolated from user journal storage; throws on network or HTTP errors so callers can fall back.
- * @param {string[]} symbols
- * @param {{ forceRefresh?: boolean }} [options]
- * @returns {Promise<FetchLtpResponse>}
- */
-export async function fetchLTPs(symbols, { forceRefresh = false } = {}) {
-  const unique = [
-    ...new Set(
-      (symbols || [])
-        .map((s) =>
-          String(s || "")
-            .trim()
-            .toUpperCase(),
-        )
-        .filter(Boolean),
+/** Removes cached symbols that have no open cash or futures trade. */
+export function pruneMarketLtpCache(trades) {
+  const openSymbols = new Set(getRequestedQuoteTypes(trades).keys());
+  const cacheDate = todayISO();
+  const cached = loadStoredMarketLtpCache(cacheDate);
+  if (!cached) {
+    clearStoredMarketLtpCache();
+    return { ltpMap: {}, updatedAt: "" };
+  }
+
+  const cachedLtpMap = normalizeCachedLtpMap(cached.ltpMap);
+  const ltpMap = Object.fromEntries(
+    Object.entries(cachedLtpMap).filter(([symbol]) =>
+      openSymbols.has(symbol),
     ),
-  ];
-  if (!marketApiBaseUrl || unique.length === 0) {
+  );
+
+  if (!Object.keys(ltpMap).length) {
+    clearStoredMarketLtpCache();
+    return { ltpMap, updatedAt: "" };
+  }
+  if (JSON.stringify(ltpMap) !== JSON.stringify(cachedLtpMap)) {
+    saveStoredMarketLtpCache(cacheDate, ltpMap, cached.updatedAt || null);
+  }
+  return { ltpMap, updatedAt: cached.updatedAt };
+}
+
+/**
+ * Fetches cash and futures LTPs from their respective market API endpoints.
+ * Network and HTTP failures are logged and returned as failed symbols with cached quotes.
+ * @param {Array<{ symbol: string, future?: string }>} trades
+ * @param {{ forceRefresh?: boolean }} [options]
+ * @returns {Promise<{ ltpMap: Object, failedSymbols: string[], allFailed: boolean, updatedAt?: string, timestamp?: string }>}
+ */
+export async function fetchLTPs(trades, { forceRefresh = false } = {}) {
+  const requested = getRequestedQuoteTypes(trades);
+  const cacheDate = todayISO();
+  const cached = pruneMarketLtpCache(trades);
+  const cachedLtpMap = cached.ltpMap;
+  let updatedAt = cached.updatedAt;
+  if (!marketApiBaseUrl || !requested.size) {
     return { ltpMap: {}, failedSymbols: [], allFailed: false };
   }
 
-  const cacheDate = todayISO();
-  const cached = loadStoredMarketLtpCache(cacheDate);
-  const cachedLtpMap = cached?.ltpMap || {};
-  let updatedAt = cached?.updatedAt || "";
-  const missingSymbols = forceRefresh
-    ? unique
-    : unique.filter((symbol) => !Object.hasOwn(cachedLtpMap, symbol));
-  let apiResponse = null;
-  if (missingSymbols.length) {
-    const url = `${marketApiBaseUrl}/stock/list?symbols=${encodeURIComponent(missingSymbols.join(","))}&res=num`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    apiResponse = parseStockListResponse(await res.json());
-    Object.assign(cachedLtpMap, apiResponse.ltpMap);
-    if (Object.keys(apiResponse.ltpMap).length) {
-      updatedAt = saveStoredMarketLtpCache(cacheDate, cachedLtpMap);
+  const cashSymbols = [];
+  const futureSymbols = [];
+  for (const [symbol, kinds] of requested) {
+    const cachedQuote = cachedLtpMap[symbol];
+    if (
+      kinds.cash &&
+      (forceRefresh || !Object.keys(cachedQuote?.cash || {}).length)
+    ) {
+      cashSymbols.push(symbol);
+    }
+    const missingFutureMonth = [...kinds.futureMonths].some(
+      (month) =>
+        !Object.keys(
+          getFutureLtpSnapshots(cachedQuote?.futures, month),
+        ).length,
+    );
+    if (kinds.futureMonths.size && (forceRefresh || missingFutureMonth)) {
+      futureSymbols.push(symbol);
     }
   }
 
+  const requests = [];
+  if (cashSymbols.length) {
+    const url = `${marketApiBaseUrl}/stock/list?symbols=${encodeURIComponent(cashSymbols.join(","))}&res=num`;
+    requests.push(
+      {
+        symbols: cashSymbols,
+        kind: "cash",
+        fetch: async () => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return parseStockListResponse(await res.json());
+        },
+      },
+    );
+  }
+  if (futureSymbols.length) {
+    const url = `${marketApiBaseUrl}/futures/list?symbols=${encodeURIComponent(futureSymbols.join(","))}`;
+    requests.push(
+      {
+        symbols: futureSymbols,
+        kind: "futures",
+        fetch: async () => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return parseFuturesListResponse(await res.json());
+        },
+      },
+    );
+  }
+  const results = await Promise.all(
+    requests.map(async (request) => {
+      try {
+        return { response: await request.fetch() };
+      } catch (error) {
+        console.error(`Failed to fetch ${request.kind} LTPs:`, error);
+        return { failedSymbols: request.symbols };
+      }
+    }),
+  );
+  const responses = results.flatMap((result) =>
+    result.response ? [result.response] : [],
+  );
+
+  for (const response of responses) {
+    mergeLtpMaps(cachedLtpMap, response.ltpMap, requested);
+  }
+  if (responses.some((response) => Object.keys(response.ltpMap).length)) {
+    updatedAt = saveStoredMarketLtpCache(cacheDate, cachedLtpMap);
+  }
+
   const ltpMap = Object.fromEntries(
-    unique
+    [...requested.keys()]
       .filter((symbol) => Object.hasOwn(cachedLtpMap, symbol))
       .map((symbol) => [symbol, cachedLtpMap[symbol]]),
   );
+  const unmatchedFutureSymbols = [...requested].flatMap(([symbol, kinds]) =>
+    [...kinds.futureMonths].some(
+      (month) =>
+        !Object.keys(
+          getFutureLtpSnapshots(cachedLtpMap[symbol]?.futures, month),
+        ).length,
+    )
+      ? [symbol]
+      : [],
+  );
+  const failedSymbols = [
+    ...new Set([
+      ...results.flatMap((result) => result.failedSymbols || []),
+      ...responses.flatMap((response) => response.failedSymbols),
+      ...unmatchedFutureSymbols,
+    ]),
+  ];
   return {
     ltpMap,
-    failedSymbols: apiResponse?.failedSymbols || [],
+    failedSymbols,
     allFailed:
-      Boolean(apiResponse?.allFailed) &&
-      (forceRefresh || Object.keys(ltpMap).length === 0),
+      results.length > 0 &&
+      results.every(
+        (result) => result.failedSymbols || result.response.allFailed,
+      ),
     ...(updatedAt ? { updatedAt } : {}),
-    ...(apiResponse?.timestamp ? { timestamp: apiResponse.timestamp } : {}),
+    ...(responses.at(-1)?.timestamp
+      ? { timestamp: responses.at(-1).timestamp }
+      : {}),
   };
+}
+
+function getRequestedQuoteTypes(trades) {
+  const requested = new Map();
+  for (const trade of trades || []) {
+    const symbol = String(trade?.symbol || "")
+      .trim()
+      .toUpperCase();
+    if (!symbol) continue;
+    const kinds = requested.get(symbol) || {
+      cash: false,
+      futureMonths: new Set(),
+    };
+    const futureMonth = String(trade?.future || "").trim();
+    if (futureMonth) kinds.futureMonths.add(futureMonth);
+    else kinds.cash = true;
+    requested.set(symbol, kinds);
+  }
+  return requested;
+}
+
+function normalizeCachedLtpMap(ltpMap) {
+  return Object.fromEntries(
+    Object.entries(ltpMap).map(([symbol, quote]) => [
+      symbol,
+      quote?.cash || quote?.futures
+        ? { cash: quote.cash || {}, futures: quote.futures || {} }
+        : { cash: quote || {}, futures: {} },
+    ]),
+  );
+}
+
+function mergeLtpMaps(target, source, requested) {
+  for (const [symbol, quote] of Object.entries(source)) {
+    const kinds = requested.get(symbol);
+    if (!kinds) continue;
+    const existing = target[symbol] || { cash: {}, futures: {} };
+    const futures = { ...existing.futures };
+    if (kinds.futureMonths.size) {
+      for (const [expiry, prices] of Object.entries(quote.futures || {})) {
+        futures[expiry] = { ...futures[expiry], ...prices };
+      }
+    }
+    target[symbol] = {
+      cash: kinds.cash
+        ? { ...existing.cash, ...(quote.cash || {}) }
+        : existing.cash,
+      futures,
+    };
+  }
 }

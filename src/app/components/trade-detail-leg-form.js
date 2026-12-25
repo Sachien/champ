@@ -45,7 +45,7 @@ function renderConversionRow(prefix, label) {
         <input name="${prefix}Price" type="number" min="0.01" step="0.01" required disabled placeholder="Price" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
       </label>
       <label class="text-xs text-gray-11">Charges
-        <input name="${prefix}Charges" type="number" step="0.01" required disabled placeholder="Charges" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
+        <input name="${prefix}Charges" type="number" step="0.01" tabindex="-1" required disabled placeholder="Charges" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
       </label>
     </div>`;
 }

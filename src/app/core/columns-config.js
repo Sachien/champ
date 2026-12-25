@@ -6,6 +6,7 @@
 export const TRADE_GRID_COLUMNS = [
   { key: "sno", label: "#", align: "right", mono: true },
   { key: "type", label: "Type", align: "center" },
+  { key: "segment", label: "Segment", align: "center" },
   { key: "timeframe", label: "Timeframe", align: "center" },
   { key: "date", label: "Date", align: "center", mono: true },
   { key: "quantity", label: "Quantity", align: "right", mono: true },
@@ -33,6 +34,7 @@ export const TRADE_GRID_COLUMNS = [
 export const PM_GRID_COLUMNS = [
   { key: "sno", label: "#", align: "right", mono: true },
   { key: "type", label: "Type", align: "center" },
+  { key: "segment", label: "Segment", align: "center" },
   { key: "timeframe", label: "Timeframe", align: "center" },
   { key: "date", label: "Date", align: "center", mono: true },
   { key: "days", label: "Days", align: "right", mono: true },
@@ -91,6 +93,7 @@ export const PM_GRID_COLUMNS = [
 export const compactPMTable = [
   "sno",
   "type",
+  "segment",
   "timeframe",
   "date",
   "days",

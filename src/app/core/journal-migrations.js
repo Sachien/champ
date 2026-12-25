@@ -1,5 +1,9 @@
 import { todayISO } from "./formatters.js";
-import { LOCAL_UI_SETTINGS_KEY } from "./journal-storage.js";
+import {
+  BACKUP_STORAGE_KEY,
+  LOCAL_UI_SETTINGS_KEY,
+  LTP_CACHE_KEY,
+} from "./journal-storage.js";
 
 /** Finds the newest available stored journal JSON, including supported old keys. */
 export function readStoredJournalJSON(keyPrefix, currentVersion) {
@@ -143,6 +147,72 @@ function migrateLocalUISettings(database) {
   return hasLegacySettings;
 }
 
+function copyVersionedLocalStorageValue(previousKey, currentKey) {
+  if (localStorage.getItem(currentKey) !== null) return false;
+  const previousValue = localStorage.getItem(previousKey);
+  if (previousValue === null) return false;
+  localStorage.setItem(currentKey, previousValue);
+  return true;
+}
+
+/** v10-to-v11 migration: preserves versioned browser-local settings and backups. */
+function migrateVersionedLocalStorageKeys() {
+  const settingsCopied = copyVersionedLocalStorageValue(
+    "champion_journal_db_v10_settings",
+    LOCAL_UI_SETTINGS_KEY,
+  );
+  const backupsCopied = copyVersionedLocalStorageValue(
+    "champion_journal_db_v10_backups",
+    BACKUP_STORAGE_KEY,
+  );
+  return settingsCopied || backupsCopied;
+}
+
+/** v10-to-v11 migration: classifies legacy flat API quotes as cash quotes. */
+function migrateMarketLtpCache() {
+  const previousKey = "champion_journal_db_v10_ltp_cache";
+  if (localStorage.getItem(LTP_CACHE_KEY) !== null) return false;
+  const previousValue = localStorage.getItem(previousKey);
+  if (previousValue === null) return false;
+
+  let previousCache;
+  try {
+    previousCache = JSON.parse(previousValue);
+  } catch (error) {
+    console.warn("Invalid saved market LTP cache during migration:", error);
+    return false;
+  }
+  if (
+    !previousCache ||
+    typeof previousCache !== "object" ||
+    !previousCache.ltpMap ||
+    typeof previousCache.ltpMap !== "object"
+  ) {
+    return false;
+  }
+
+  const ltpMap = Object.fromEntries(
+    Object.entries(previousCache.ltpMap).map(([symbol, quote]) => [
+      symbol,
+      quote?.cash || quote?.futures
+        ? { cash: quote.cash || {}, futures: quote.futures || {} }
+        : { cash: quote || {}, futures: {} },
+    ]),
+  );
+  localStorage.setItem(
+    LTP_CACHE_KEY,
+    JSON.stringify({ ...previousCache, ltpMap }),
+  );
+  return true;
+}
+
+/** v10-to-v11 migration: moves legacy API quotes into the instrument-aware cache. */
+function migrateVersion10To11() {
+  const localStorageChanged = migrateVersionedLocalStorageKeys();
+  const cacheChanged = migrateMarketLtpCache();
+  return localStorageChanged || cacheChanged;
+}
+
 /** Removes the local storage key used by the retired previous-LTP feature. */
 function removeRetiredPreviousLtpStorage(storageKey) {
   try {
@@ -163,6 +233,7 @@ export function migrateJournalDatabase(database, storageKey, currentVersion) {
     8: migrateMarketApiBaseUrl,
     9: migrateLtpImportBaseUrl,
     10: migrateLocalUISettings,
+    11: migrateVersion10To11,
   };
   while (sourceVersion < currentVersion) {
     sourceVersion += 1;

@@ -12,7 +12,10 @@ import {
   updateTrade,
   setLtpOverride,
 } from "../core/store.js";
-import { fetchLTPs } from "../core/market-api.js";
+import {
+  fetchLTPs,
+  pruneMarketLtpCache,
+} from "../core/market-api.js";
 import { showNotification } from "../utils/notifications.js";
 import {
   computeTradeMetrics,
@@ -133,10 +136,12 @@ export function mountPage() {
 
   async function refreshQuotes({ manual = false } = {}) {
     if (ui.isRefreshingLtp) return;
+    const openTrades = ui.allTrades.filter((t) => t.openQty > 0 && !t.archived);
     const marketApiUrl = String(
       getState().settings?.marketApiBaseUrl || "",
     ).trim();
     if (!marketApiUrl) {
+      pruneMarketLtpCache(openTrades);
       ui.lastMarketApiUrl = "";
       ui.apiLtpMap = {};
       ui.ltpStatus = "";
@@ -150,31 +155,32 @@ export function mountPage() {
       render();
       return;
     }
-    const openSymbols = ui.allTrades
-      .filter((t) => t.openQty > 0 && !t.archived)
-      .map((t) => t.symbol);
-    if (!openSymbols.length) return;
+    if (!openTrades.length) {
+      pruneMarketLtpCache(openTrades);
+      ui.apiLtpMap = {};
+      ui.ltpStatus = "";
+      ui.ltpUpdatedAt = "";
+      render();
+      return;
+    }
 
     ui.lastMarketApiUrl = marketApiUrl;
     ui.isRefreshingLtp = true;
     toolbar.setAttribute("ltp-loading", "true");
     try {
       const { ltpMap, failedSymbols, allFailed, updatedAt } = await fetchLTPs(
-        openSymbols,
+        openTrades,
         { forceRefresh: manual },
       );
       if (pageController.signal.aborted) return;
-      const retainedFailedQuotes = Object.fromEntries(
-        failedSymbols
-          .filter((symbol) => ui.apiLtpMap[symbol])
-          .map((symbol) => [symbol, ui.apiLtpMap[symbol]]),
-      );
-      ui.apiLtpMap = { ...retainedFailedQuotes, ...(ltpMap || {}) };
-      ui.ltpStatus = allFailed ? "error" : "success";
+      ui.apiLtpMap = ltpMap || {};
+      ui.ltpStatus = allFailed || failedSymbols.length ? "error" : "success";
       if (updatedAt) ui.ltpUpdatedAt = updatedAt;
-      if (allFailed) {
+      if (allFailed || failedSymbols.length) {
         showNotification(
-          "CMP could not be fetched. Showing older prices.",
+          allFailed
+            ? "CMP could not be fetched. Showing older prices."
+            : `CMP unavailable for ${failedSymbols.join(", ")}. Showing saved prices.`,
           "warning",
         );
       }

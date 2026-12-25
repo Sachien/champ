@@ -4,6 +4,7 @@ import { todayISO } from "./formatters.js";
 export const DEFAULT_TRADE_COLUMNS = [
   "sno",
   "type",
+  "segment",
   "timeframe",
   "date",
   "quantity",
@@ -25,6 +26,7 @@ export const DEFAULT_TRADE_COLUMNS = [
 export const DEFAULT_PM_COLUMNS = [
   "sno",
   "type",
+  "segment",
   "timeframe",
   "date",
   "days",
@@ -54,7 +56,7 @@ export const DEFAULT_PM_COLUMNS = [
 export function createDefaultJournalDB() {
   const today = todayISO();
   return {
-    version: 10,
+    version: 11,
     activeJournalId: "journal-user",
     settings: {
       marketApiBaseUrl: "",

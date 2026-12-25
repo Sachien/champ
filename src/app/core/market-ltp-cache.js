@@ -53,11 +53,16 @@ export function loadStoredMarketLtpCache(date) {
   return { ltpMap, updatedAt };
 }
 
-export function saveStoredMarketLtpCache(date, ltpMap) {
-  const updatedAt = formatLocalDateTime(new Date());
+export function saveStoredMarketLtpCache(date, ltpMap, updatedAt) {
+  const cacheUpdatedAt =
+    updatedAt === undefined ? formatLocalDateTime(new Date()) : updatedAt;
   localStorage.setItem(
     LTP_CACHE_KEY,
-    JSON.stringify({ date, updatedAt, ltpMap }),
+    JSON.stringify({
+      date,
+      ...(cacheUpdatedAt ? { updatedAt: cacheUpdatedAt } : {}),
+      ltpMap,
+    }),
   );
-  return updatedAt;
+  return cacheUpdatedAt || "";
 }

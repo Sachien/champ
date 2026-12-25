@@ -93,7 +93,7 @@ class AppTradeTable extends HTMLElement {
           ${mode === "trade" ? `<td class="cj-sticky-left left-0 w-9 text-center"><input type="checkbox" data-sel="${r.id}" ${this._selected.has(r.id) ? "checked" : ""} class="accent-[var(--gold-9)]" /></td>` : ""}
           ${showSno ? `<td class="cj-sticky-left ${mode === "trade" ? "left-9" : "left-0"} w-12 text-right font-mono-num text-gray-11">${r.sno}</td>` : ""}
           <td class="cj-sticky-left ${symbolLeft} min-w-[120px] font-medium">
-            <button data-open="${r.id}" class="underline hover:opacity-80 ${symCls}">${esc(r.symbol)}</button>
+            <button data-open="${r.id}" class="relative inline-block pr-2 underline hover:opacity-80 ${symCls}">${esc(r.symbol)}${r.segment === "Future" ? '<span class="absolute right-0 top-0 text-[9px] leading-none text-gray-11 no-underline" title="Futures">F</span>' : ""}</button>
           </td>
           ${cells}
           ${showRightNet ? `<td class="cj-sticky-right text-right font-mono-num font-medium min-w-[105px] ${pnlCls(r.netProfit)}">${formatINR(r.netProfit, 0)}</td>` : ""}

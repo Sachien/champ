@@ -25,6 +25,31 @@ export function getLatestLtpQuote(value) {
   return latest ? { ltp: Number(latest[1]), date: latest[0] } : null;
 }
 
+export function getFutureLtpSnapshots(futuresByExpiry, futureMonth) {
+  const wantedMonth = String(futureMonth || "").trim().toLowerCase();
+  return (
+    Object.entries(futuresByExpiry || {})
+      .filter(([expiry]) => {
+        const month = /^\d{4}-(\d{2})-\d{2}$/.exec(expiry)?.[1];
+        return (
+          month &&
+          new Date(2000, Number(month) - 1).toLocaleString("en", {
+            month: "short",
+          }).toLowerCase() === wantedMonth
+        );
+      })
+      .sort(([expiryA], [expiryB]) => expiryA.localeCompare(expiryB))[0]?.[1] ||
+    {}
+  );
+}
+
+function getApiLtpSnapshots(trade, apiLtpMap) {
+  const quote = apiLtpMap[trade.symbol];
+  if (!quote?.cash && !quote?.futures) return quote || {};
+  if (!String(trade.future || "").trim()) return quote.cash || {};
+  return getFutureLtpSnapshots(quote.futures, trade.future);
+}
+
 /**
  * Resolves the effective CMP quote using priority: ltpOverrides > apiLtpMap > ltpMap > avgEntry.
  * @returns {{ cmp: number, cmpSource: string, cmpDate: string|null }}
@@ -35,9 +60,12 @@ export function resolveCmpQuote(
   ltpMap = {},
   ltpOverrides = {},
   apiLtpMap = {},
+  future = "",
 ) {
   const overrideQuote = getLatestLtpQuote(ltpOverrides[symbol]);
-  const apiQuote = getLatestLtpQuote(apiLtpMap[symbol]);
+  const apiQuote = getLatestLtpQuote(
+    getApiLtpSnapshots({ symbol, future }, apiLtpMap),
+  );
   const importedQuote = getLatestLtpQuote(ltpMap[symbol]);
   if (overrideQuote) {
     return {
@@ -76,7 +104,7 @@ export function getTradeLtpDeltaDetails(
   apiLtpMap = {},
 ) {
   const snapshots = ltpMap[trade.symbol] || {};
-  const apiSnapshots = apiLtpMap[trade.symbol] || {};
+  const apiSnapshots = getApiLtpSnapshots(trade, apiLtpMap);
   const overrides = ltpOverrides[trade.symbol] || {};
   const priceForDate = (date) =>
     Number(overrides[date] ?? apiSnapshots[date] ?? snapshots[date]);
