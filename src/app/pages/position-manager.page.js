@@ -12,10 +12,7 @@ import {
   updateTrade,
   setLtpOverride,
 } from "../core/store.js";
-import {
-  fetchLTPs,
-  pruneMarketLtpCache,
-} from "../core/market-api.js";
+import { fetchLTPs, pruneMarketLtpCache } from "../core/market-api.js";
 import { showNotification } from "../utils/notifications.js";
 import {
   computeTradeMetrics,
@@ -182,6 +179,7 @@ export function mountPage() {
             ? "CMP could not be fetched. Showing older prices."
             : `CMP unavailable for ${failedSymbols.join(", ")}. Showing saved prices.`,
           "warning",
+          0,
         );
       }
     } catch (err) {
