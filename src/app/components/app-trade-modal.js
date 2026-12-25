@@ -12,6 +12,28 @@ import { esc, formatINR, formatPct, todayISO } from "../core/formatters.js";
 import { calculateBrokerage } from "../utils/trades.js";
 import { bindTradeRiskSync } from "../utils/trade-modal-risk.js";
 
+const FUTURE_OPTIONS = [
+  ["", "Cash"],
+  ...Array.from({ length: 12 }, (_, month) => [
+    new Date(2000, month).toLocaleString("en", { month: "short" }),
+    new Date(2000, month).toLocaleString("en", { month: "short" }),
+  ]),
+];
+
+const currentMonth = () => FUTURE_OPTIONS[new Date().getMonth() + 1][0];
+
+function closestSegment(trade, leg) {
+  const savedCharges = Number(leg.charges || 0);
+  const side = trade.type === "Long" ? "buy" : "sell";
+  const qty = Number(leg.qty || trade.quantity || 0);
+  const price = Number(leg.price || trade.entry || 0);
+  const amount = (segment) => calculateBrokerage(segment, side, qty, price);
+  return Math.abs(savedCharges - amount("eq")) <
+    Math.abs(savedCharges - amount("fut"))
+    ? "eq"
+    : "fut";
+}
+
 class AppTradeModal extends HTMLElement {
   openCreate() {
     this._mode = "create";
@@ -21,6 +43,8 @@ class AppTradeModal extends HTMLElement {
       type: "Long",
       timeframe: "Daily",
       symbol: "",
+      future: currentMonth(),
+      seg: "fut",
       price: "",
       sl: "",
       qty: "",
@@ -40,6 +64,8 @@ class AppTradeModal extends HTMLElement {
       type: trade.type || "Long",
       timeframe: trade.timeframe || "Daily",
       symbol: trade.symbol || "",
+      future: trade.future,
+      seg: closestSegment(trade, firstLeg),
       price: firstLeg.price || trade.entry || "",
       sl: trade.initialSl || trade.sl || "",
       qty: firstLeg.qty || trade.quantity || "",
@@ -114,10 +140,18 @@ class AppTradeModal extends HTMLElement {
               </label>
               <div class="text-xs text-gray-11">Charges Calculator
                 <div class="mt-1.5 flex items-center gap-3 text-xs text-gray-12">
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" /> Equity</label>
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" checked /> Futures</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" ${v.seg === "eq" ? "checked" : ""} /> Equity</label>
+                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" ${v.seg === "fut" ? "checked" : ""} /> Futures</label>
                 </div>
               </div>
+              <label class="text-xs font-medium text-gray-11">Expiry
+                <select name="future" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12">
+                  ${FUTURE_OPTIONS.map(
+                    ([value, label]) =>
+                      `<option value="${esc(value)}" ${v.future === value ? "selected" : ""}>${esc(label)}</option>`,
+                  ).join("")}
+                </select>
+              </label>
             </div>
 
             <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
@@ -178,6 +212,13 @@ class AppTradeModal extends HTMLElement {
 
     bindTradeRiskSync(form);
     form.addEventListener("input", updateCalcs);
+    form.querySelectorAll('input[name="seg"]').forEach((radio) =>
+      radio.addEventListener("change", () => {
+        if (this._mode === "create") {
+          form.future.value = radio.value === "eq" ? "" : currentMonth();
+        }
+      }),
+    );
     updateCalcs();
 
     this.querySelectorAll("[data-close]").forEach((b) =>
@@ -198,6 +239,7 @@ class AppTradeModal extends HTMLElement {
         symbol,
         type: form.type.value,
         timeframe: form.timeframe.value,
+        future: form.future.value,
         initialSl: Number(form.sl.value),
         currentSl: Number(form.sl.value),
         tags,

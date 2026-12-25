@@ -17,9 +17,11 @@ import {
   formatINR,
   formatPrice,
   formatR,
-  todayISO,
 } from "../core/formatters.js";
-import { calculateBrokerage } from "../utils/trades.js";
+import {
+  bindTradeLegForm,
+  renderTradeLegForm,
+} from "./trade-detail-leg-form.js";
 import {
   renderLegRows,
   renderTradeNotes,
@@ -90,20 +92,7 @@ class AppTradeDetailModal extends HTMLElement {
                 <tbody>${legsHtml}</tbody>
               </table>
             </div>
-            <form data-leg-form class="grid grid-cols-2 sm:grid-cols-7 gap-2 pt-2 border-t border-gray-6">
-              <select name="side" class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs"><option value="EXIT">EXIT</option><option value="ENTRY">PYRAMID (ENTRY)</option></select>
-              <input name="date" type="date" value="${todayISO()}" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
-              <input name="qty" type="number" min="1" placeholder="Qty" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
-              <input name="price" type="number" step="0.01" placeholder="Price" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
-              <input name="charges" type="number" step="0.01" placeholder="Charges" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
-              <div class="text-xs text-gray-11">Charges Calculator
-                <div class="flex items-center gap-2 mt-1">
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="eq" /> Equity</label>
-                  <label class="flex items-center gap-1"><input type="radio" name="seg" value="fut" checked/> Futures</label>
-                </div>
-              </div>
-              <button type="submit" class="h-8 px-3 rounded bg-accent-9 text-white text-xs font-medium">+ Add Leg</button>
-            </form>
+            ${renderTradeLegForm(t)}
           </div>
 
           <div class="rounded border border-gray-6 bg-gray-1 p-3 space-y-2">
@@ -164,73 +153,18 @@ class AppTradeDetailModal extends HTMLElement {
         ),
       ),
     );
-    const legForm = this.querySelector("[data-leg-form]");
-    const qtyInput = legForm.elements.namedItem("qty");
-    const legs = t.legs || [];
-    const entryQty = legs
-      .filter((leg) => leg.side === "ENTRY")
-      .reduce((total, leg) => total + Number(leg.qty || 0), 0);
-    const exitQty = legs
-      .filter((leg) => leg.side === "EXIT")
-      .reduce((total, leg) => total + Number(leg.qty || 0), 0);
-    const remainingQty = Math.max(0, entryQty - exitQty);
-    const validateExitQty = () => {
-      const exceedsRemaining =
-        legForm.side.value === "EXIT" &&
-        qtyInput.value &&
-        Number(qtyInput.value) > remainingQty;
-      qtyInput.setCustomValidity(
-        exceedsRemaining
-          ? `Exit quantity cannot exceed the remaining open quantity of ${remainingQty}.`
-          : "",
-      );
-      return !exceedsRemaining;
-    };
-    const updateCharges = () => {
-      if (legForm.seg.value && legForm.qty.value && legForm.price.value) {
-        const isBuy = (t.type === "Long") === (legForm.side.value === "ENTRY");
-        legForm.charges.value = calculateBrokerage(
-          legForm.seg.value,
-          isBuy ? "buy" : "sell",
-          Number(legForm.qty.value),
-          Number(legForm.price.value),
-        );
-      }
-    };
-    legForm.addEventListener("input", () => {
-      updateCharges();
-      validateExitQty();
-    });
-    // legForm.addEventListener("change", updateCharges);
-    // legForm.addEventListener("input", validateExitQty);
-    // legForm.addEventListener("change", validateExitQty);
-    updateCharges();
-    validateExitQty();
-
-    legForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!validateExitQty()) {
-        qtyInput.reportValidity();
-        return;
-      }
-      const f = e.currentTarget;
-      this.dispatchEvent(
+    bindTradeLegForm(
+      this.querySelector("[data-leg-form]"),
+      t,
+      (leg, clearFuture) =>
+        this.dispatchEvent(
         new CustomEvent("add-leg", {
           bubbles: true,
           composed: true,
-          detail: {
-            tradeId: t.id,
-            leg: {
-              side: f.side.value,
-              date: f.date.value,
-              price: Number(f.price.value),
-              qty: Number(f.qty.value),
-              charges: Number(f.charges.value || 0),
-            },
-          },
+          detail: { tradeId: t.id, leg, clearFuture },
         }),
-      );
-    });
+      ),
+    );
     this.querySelector("[data-note-form]").addEventListener("submit", (e) => {
       e.preventDefault();
       const f = e.currentTarget;

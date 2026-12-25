@@ -105,15 +105,17 @@ export function updateTrade(tradeId, patch) {
   });
 }
 
-/** @param {string} tradeId @param {Omit<TradeLeg, 'id'>} leg */
-export function addTradeLeg(tradeId, leg) {
+/** @param {string} tradeId @param {Omit<TradeLeg, 'id'>} leg @param {boolean} [clearFuture] */
+export function addTradeLeg(tradeId, leg, clearFuture = false) {
   withJournal((j) => {
     const trade = j.trades.find((t) => t.id === tradeId);
-    if (trade)
+    if (trade) {
       trade.legs.push({
         ...leg,
         id: `leg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       });
+      if (clearFuture) delete trade.future;
+    }
   });
 }
 

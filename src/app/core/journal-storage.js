@@ -55,6 +55,7 @@ function saveBackupThrottled() {
  * @property {string} symbol
  * @property {'Long'|'Short'} type
  * @property {'Daily'|'Weekly'} timeframe
+ * @property {string} future
  * @property {number} initialSl
  * @property {number} currentSl
  * @property {string[]} tags

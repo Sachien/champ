@@ -165,6 +165,7 @@ export function wireSharedShell(getComputedTrades, signal) {
         symbol: payload.symbol,
         type: payload.type,
         timeframe: payload.timeframe,
+        future: payload.future,
         initialSl: payload.initialSl,
         tags: payload.tags,
         legs: nextLegs,
@@ -175,6 +176,7 @@ export function wireSharedShell(getComputedTrades, signal) {
         symbol: payload.symbol,
         type: payload.type,
         timeframe: payload.timeframe,
+        future: payload.future,
         initialSl: payload.initialSl,
         currentSl: payload.currentSl,
         tags: payload.tags,
@@ -212,7 +214,7 @@ export function wireSharedShell(getComputedTrades, signal) {
     detailModal?.close();
   });
   listen("add-leg", (e) => {
-    addTradeLeg(e.detail.tradeId, e.detail.leg);
+    addTradeLeg(e.detail.tradeId, e.detail.leg, e.detail.clearFuture);
     openTradeById(e.detail.tradeId);
   });
   listen("delete-leg", (e) => {
