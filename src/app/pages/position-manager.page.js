@@ -12,7 +12,7 @@ import {
   updateTrade,
   setLtpOverride,
 } from "../core/store.js";
-import { fetchLTPs, pruneMarketLtpCache } from "../core/market-api.js";
+import { fetchLTPs, pruneMarketLtpCache } from "../core/market-api-data.js";
 import { showNotification } from "../utils/notifications.js";
 import {
   computeTradeMetrics,

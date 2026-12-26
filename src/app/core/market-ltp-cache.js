@@ -24,15 +24,17 @@ export function loadStoredMarketLtpCache(date) {
     console.warn("Invalid saved market LTP cache:", error);
     return null;
   }
-  if (parsed?.date !== date || !parsed.ltpMap || typeof parsed.ltpMap !== "object") {
+  if (
+    parsed?.date !== date ||
+    !parsed.ltpMap ||
+    typeof parsed.ltpMap !== "object"
+  ) {
     return null;
   }
 
   const ltpMap = Object.fromEntries(
     Object.entries(parsed.ltpMap).filter(
-      ([, datedQuotes]) =>
-        datedQuotes &&
-        typeof datedQuotes === "object",
+      ([, datedQuotes]) => datedQuotes && typeof datedQuotes === "object",
     ),
   );
   const parsedUpdatedAt =
@@ -65,4 +67,15 @@ export function saveStoredMarketLtpCache(date, ltpMap, updatedAt) {
     }),
   );
   return cacheUpdatedAt || "";
+}
+
+export function normalizeCachedMarketLtpMap(ltpMap) {
+  return Object.fromEntries(
+    Object.entries(ltpMap).map(([symbol, quote]) => [
+      symbol,
+      quote?.cash || quote?.futures
+        ? { cash: quote.cash || {}, futures: quote.futures || {} }
+        : { cash: quote || {}, futures: {} },
+    ]),
+  );
 }

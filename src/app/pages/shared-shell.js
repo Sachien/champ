@@ -84,7 +84,9 @@ export function wireSharedShell(getComputedTrades, signal) {
 
   const listen = (type, callback) =>
     document.addEventListener(type, callback, { signal });
-  listen("open-new-trade", () => tradeModal?.openCreate());
+  const journalSymbols = () =>
+    getActiveJournal().trades.map((trade) => trade.symbol);
+  listen("open-new-trade", () => tradeModal?.openCreate(journalSymbols()));
   listen("firebase-save", () => saveToFirebase());
   const saveWhenLeaving = () => {
     if (leftPage) return;
@@ -207,7 +209,7 @@ export function wireSharedShell(getComputedTrades, signal) {
   });
   listen("edit-trade", (e) => {
     detailModal?.close();
-    tradeModal?.openEdit(e.detail.trade);
+    tradeModal?.openEdit(e.detail.trade, journalSymbols());
   });
   listen("archive-trade", (e) => {
     updateTrade(e.detail.id, { archived: e.detail.archived });

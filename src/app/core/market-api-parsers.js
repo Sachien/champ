@@ -113,11 +113,7 @@ export function parseFuturesListResponse(data) {
     const contracts = {};
     for (const future of result.futures) {
       const expiry = expiryDateISO(future?.expiry_date);
-      const quote = datedQuote(
-        future?.last_price,
-        future?.change,
-        latestDate,
-      );
+      const quote = datedQuote(future?.last_price, future?.change, latestDate);
       if (expiry && quote) contracts[expiry] = quote;
     }
     if (!Object.keys(contracts).length) {
@@ -131,8 +127,19 @@ export function parseFuturesListResponse(data) {
     ltpMap,
     failedSymbols,
     allFailed:
-      data.results.length > 0 &&
-      failedSymbols.length === data.results.length,
+      data.results.length > 0 && failedSymbols.length === data.results.length,
     timestamp,
   };
+}
+
+export function parseSymbolSearchResponse(data) {
+  if (data?.status !== "success" || !Array.isArray(data?.results)) {
+    throw new Error("Symbol search response must contain successful results.");
+  }
+  return data.results
+    .filter((result) => String(result?.symbol || "").trim())
+    .map((result) => ({
+      symbol: String(result.symbol).trim().toUpperCase(),
+      name: String(result.company_name || "").trim(),
+    }));
 }

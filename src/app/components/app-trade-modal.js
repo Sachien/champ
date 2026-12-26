@@ -2,15 +2,16 @@
  * <app-trade-modal> — "+ New Trade" / "Edit Trade" 4-section dialog with live risk & charges calculator.
  *
  * Methods:
- * - openCreate(): opens blank New Trade dialog
- * - openEdit(trade): opens Edit dialog for an existing trade
+ * - openCreate(symbols): opens blank New Trade dialog
+ * - openEdit(trade, symbols): opens Edit dialog for an existing trade
  *
  * Custom Events:
  * - save-trade: { detail: { mode: 'create'|'edit', tradeId?: string, payload } }
  */
-import { esc, formatINR, formatPct, todayISO } from "../core/formatters.js";
+import { esc, todayISO } from "../core/formatters.js";
 import { calculateBrokerage } from "../utils/trades.js";
-import { bindTradeRiskSync } from "../utils/trade-modal-risk.js";
+import { bindTradeModalCalculations } from "./trade-modal-calculations.js";
+import { bindSymbolSuggestions } from "./trade-modal-symbol-suggestions.js";
 
 const FUTURE_OPTIONS = [
   ["", "Cash"],
@@ -35,9 +36,10 @@ function closestSegment(trade, leg) {
 }
 
 class AppTradeModal extends HTMLElement {
-  openCreate() {
+  openCreate(symbols = []) {
     this._mode = "create";
     this._tradeId = null;
+    this._symbols = symbols;
     this._initial = {
       date: todayISO(),
       type: "Long",
@@ -55,9 +57,10 @@ class AppTradeModal extends HTMLElement {
     this.render();
   }
 
-  openEdit(trade) {
+  openEdit(trade, symbols = []) {
     this._mode = "edit";
     this._tradeId = trade.id;
+    this._symbols = symbols;
     const firstLeg = trade.legs?.[0] || {};
     this._initial = {
       date: firstLeg.date || trade.date || todayISO(),
@@ -77,10 +80,14 @@ class AppTradeModal extends HTMLElement {
   }
 
   close() {
+    this._cleanupSymbolSuggestions?.();
+    this._cleanupSymbolSuggestions = null;
     this.innerHTML = "";
   }
 
   render() {
+    this._cleanupSymbolSuggestions?.();
+    this._cleanupSymbolSuggestions = null;
     const v = this._initial;
     const isEdit = this._mode === "edit";
 
@@ -108,9 +115,17 @@ class AppTradeModal extends HTMLElement {
                   <option value="Weekly" ${v.timeframe === "Weekly" ? "selected" : ""}>Weekly</option>
                 </select>
               </label>
-              <label class="text-xs font-medium text-gray-11">Symbol*
-                <input name="symbol" type="text" required value="${esc(v.symbol)}" placeholder="e.g. INFY" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 uppercase" />
-              </label>
+              <div class="text-xs font-medium text-gray-11">
+                <label for="trade-symbol">Symbol*</label>
+                <div class="relative mt-1">
+                  <input id="trade-symbol" name="symbol" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="symbol-suggestions" required value="${esc(v.symbol)}" placeholder="e.g. INFY" class="w-full h-9 pl-2.5 pr-10 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 uppercase" />
+                  <button data-search-symbols type="button" aria-label="Search symbols online" aria-pressed="false" title="Search symbols online" class="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded border border-gray-7 bg-gray-1 text-gray-11 hover:bg-gray-a4">
+                    <svg aria-hidden="true" viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+                  </button>
+                  <ul id="symbol-suggestions" role="listbox" class="absolute left-0 right-0 top-full z-10 max-h-48 overflow-y-auto rounded-md border border-gray-6 bg-gray-2 shadow-lg" hidden></ul>
+                  <div data-symbol-search-status role="status" class="absolute left-0 right-0 top-full z-10 rounded-md border border-gray-6 bg-gray-2 px-2.5 py-2 text-xs text-gray-11 shadow-lg" hidden></div>
+                </div>
+              </div>
               <label class="text-xs font-medium text-gray-11">Quantity*
                 <input name="qty" type="number" min="1" step="1" required value="${esc(v.qty)}" placeholder="100" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
@@ -173,53 +188,15 @@ class AppTradeModal extends HTMLElement {
     `;
 
     const form = this.querySelector("[data-form]");
-    const updateCalcs = () => {
-      const price = Number(form.price.value || 0);
-      const sl = Number(form.sl.value || 0);
-      const qty = Number(form.qty.value || 0);
-      const slPct =
-        price > 0 && sl > 0 ? (Math.abs(price - sl) / price) * 100 : 0;
-      const rpt =
-        price > 0 && sl > 0 && qty > 0 ? Math.abs(price - sl) * qty : 0;
-      const size = price * qty;
-      this.querySelector('[data-calc="slPct"]').textContent = slPct
-        ? formatPct(slPct, 2)
-        : "—";
-      this.querySelector('[data-calc="rpt"]').textContent = rpt
-        ? formatINR(rpt)
-        : "—";
-      this.querySelector('[data-calc="size"]').textContent = size
-        ? formatINR(size)
-        : "—";
-      updateCharges();
-    };
-
-    const updateCharges = () => {
-      if (
-        form.seg.value &&
-        form.type.value &&
-        form.qty.value &&
-        form.price.value
-      ) {
-        form.charges.value = calculateBrokerage(
-          form.seg.value,
-          form.type.value === "Long" ? "buy" : "sell",
-          Number(form.qty.value || 0),
-          Number(form.price.value || 0),
-        );
-      }
-    };
-
-    bindTradeRiskSync(form);
-    form.addEventListener("input", updateCalcs);
-    form.querySelectorAll('input[name="seg"]').forEach((radio) =>
-      radio.addEventListener("change", () => {
-        if (this._mode === "create") {
-          form.future.value = radio.value === "eq" ? "" : currentMonth();
-        }
-      }),
+    this._cleanupSymbolSuggestions = bindSymbolSuggestions(
+      form.symbol,
+      this.querySelector("[data-search-symbols]"),
+      this.querySelector("#symbol-suggestions"),
+      this.querySelector("[data-symbol-search-status]"),
+      this._symbols,
     );
-    updateCalcs();
+    form.symbol.focus();
+    bindTradeModalCalculations(form, this, this._mode, currentMonth);
 
     this.querySelectorAll("[data-close]").forEach((b) =>
       b.addEventListener("click", () => this.close()),
