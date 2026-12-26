@@ -111,14 +111,14 @@ class AppTradeModal extends HTMLElement {
               <label class="text-xs font-medium text-gray-11">Symbol*
                 <input name="symbol" type="text" required value="${esc(v.symbol)}" placeholder="e.g. INFY" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 uppercase" />
               </label>
-              <label class="text-xs font-medium text-gray-11">Price*
-                <input name="price" type="number" step="0.01" required value="${esc(v.price)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              <label class="text-xs font-medium text-gray-11">Quantity*
+                <input name="qty" type="number" min="1" step="1" required value="${esc(v.qty)}" placeholder="100" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-md bg-gray-1 border border-gray-6">
-              <label class="text-xs font-medium text-gray-11">Quantity*
-                <input name="qty" type="number" min="1" step="1" required value="${esc(v.qty)}" placeholder="100" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
+              <label class="text-xs font-medium text-gray-11">Price*
+                <input name="price" type="number" step="0.01" required value="${esc(v.price)}" placeholder="0.00" class="mt-1 w-full h-9 px-2.5 rounded-md border border-gray-7 bg-gray-1 text-sm text-gray-12 font-mono-num" />
               </label>
               <div class="text-xs text-gray-11">RPT<div data-calc="rpt" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
               <div class="text-xs text-gray-11">Position Size<div data-calc="size" class="mt-2 text-sm font-mono-num font-semibold text-gray-12">—</div></div>
