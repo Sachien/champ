@@ -1,58 +1,14 @@
-import { todayISO } from "./formatters.js";
-import {
-  fetchFuturesList,
-  fetchStockList,
-  fetchSymbolSearch,
-  isMarketApiConfigured,
-} from "./market-api.js";
-import {
-  parseFuturesListResponse,
-  parseStockListResponse,
-  parseSymbolSearchResponse,
-} from "./market-api-parsers.js";
-import { getFutureLtpSnapshots } from "./ltp-quotes.js";
+import { todayISO } from "../../core/formatters.js";
+import { getFutureLtpSnapshots } from "../../core/ltp-quotes.js";
+import { isMarketApiConfigured } from "./market-api.js";
+import { fetchFuturesQuotes } from "./futures-quotes.js";
 import {
   clearStoredMarketLtpCache,
   loadStoredMarketLtpCache,
   normalizeCachedMarketLtpMap,
   saveStoredMarketLtpCache,
-} from "./market-ltp-cache.js";
-
-const symbolSearchCache = new Map();
-
-async function readApiResponse(response) {
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.json();
-}
-
-export async function searchSymbols(query, { signal } = {}) {
-  const normalizedQuery = String(query || "").trim();
-  if (!normalizedQuery) throw new Error("A symbol search query is required.");
-  const cached = symbolSearchCache.get(normalizedQuery);
-  if (cached) {
-    if (cached.errorMessage) throw new Error(cached.errorMessage);
-    return cached.matches.map((match) => ({ ...match }));
-  }
-
-  const response = await fetchSymbolSearch(normalizedQuery, { signal });
-  if (response.status === 404) {
-    let errorData;
-    try {
-      errorData = await response.json();
-    } catch {
-      throw new Error("HTTP 404; response was not valid JSON.");
-    }
-    if (typeof errorData?.message === "string" && errorData.message.trim()) {
-      const errorMessage = errorData.message.trim();
-      symbolSearchCache.set(normalizedQuery, { errorMessage });
-      throw new Error(errorMessage);
-    }
-  }
-  const data = await readApiResponse(response);
-  const matches = parseSymbolSearchResponse(data);
-  symbolSearchCache.set(normalizedQuery, { matches });
-  return matches.map((match) => ({ ...match }));
-}
+} from "./quote-cache.js";
+import { fetchStockQuotes } from "./stock-quotes.js";
 
 export function clearMarketCache() {
   clearStoredMarketLtpCache();
@@ -115,20 +71,14 @@ export async function fetchLTPs(trades, { forceRefresh = false } = {}) {
     requests.push({
       symbols: cashSymbols,
       kind: "cash",
-      fetch: async () =>
-        parseStockListResponse(
-          await readApiResponse(await fetchStockList(cashSymbols)),
-        ),
+      fetch: () => fetchStockQuotes(cashSymbols),
     });
   }
   if (futureSymbols.length) {
     requests.push({
       symbols: futureSymbols,
       kind: "futures",
-      fetch: async () =>
-        parseFuturesListResponse(
-          await readApiResponse(await fetchFuturesList(futureSymbols)),
-        ),
+      fetch: () => fetchFuturesQuotes(futureSymbols),
     });
   }
   const results = await Promise.all(

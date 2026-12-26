@@ -1,4 +1,4 @@
-import { parseLtpResponse } from "../core/market-ltp-parser.js";
+import { parseLtpResponse } from "../data/market/ltp-import-parser.js";
 import { copyText, pasteText } from "../utils/clipboard.js";
 
 export function openLtpImport(popover, openPositionCount) {

@@ -107,6 +107,6 @@ The workflow in `.github/workflows/static.yml` builds the app and deploys the `d
 
 - Keep business calculations in `src/app/core/`; avoid putting calculation logic in UI components.
 - Keep journal persistence within the single database managed by `src/app/core/journal-storage.js`.
-- Keep market quote fetching isolated in `src/app/core/market-api.js`.
+- Keep raw market API requests in `src/app/data/market/market-api.js`; use endpoint and quote services from `src/app/data/market/` for response processing and caching.
 - Use the existing CSS custom properties and formatting helpers where practical.
 - Run `npm run build` to confirm the static production bundle can be generated.

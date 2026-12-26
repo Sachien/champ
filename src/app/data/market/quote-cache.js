@@ -1,4 +1,4 @@
-import { LTP_CACHE_KEY } from "./journal-storage.js";
+import { LTP_CACHE_KEY } from "../../core/journal-storage.js";
 
 function formatLocalDateTime(date) {
   const pad = (value) => String(value).padStart(2, "0");

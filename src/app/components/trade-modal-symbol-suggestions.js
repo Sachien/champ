@@ -1,5 +1,5 @@
 import { esc } from "../core/formatters.js";
-import { searchSymbols } from "../core/market-api-data.js";
+import { searchSymbols } from "../data/market/symbol-search.js";
 
 export function bindSymbolSuggestions(
   input,
