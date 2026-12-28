@@ -65,12 +65,20 @@ export function computeTradeMetrics(
     (s, l) => s + Number(l.charges || 0),
     0,
   );
+  const adjustments = (trade.legs || []).filter(
+    (leg) => leg.side === "ADJUSTMENT",
+  );
+  const adjustmentGrossPnl = adjustments.reduce(
+    (sum, leg) => sum + Number(leg.grossPnl || 0),
+    0,
+  );
 
   const dir = trade.type === "Short" ? -1 : 1;
   const realisedGross =
     exitQty > 0 && avgExit !== null ? dir * (avgExit - avgEntry) * exitQty : 0;
-  const netProfit = realisedGross - charges;
-  const rr = rpt > 0 && exitQty > 0 ? netProfit / rpt : null;
+  const netProfit = realisedGross + adjustmentGrossPnl - charges;
+  const rr =
+    rpt > 0 && (exitQty > 0 || adjustments.length > 0) ? netProfit / rpt : null;
   const tradeGainPct =
     avgExit !== null && avgEntry > 0
       ? ((dir * (avgExit - avgEntry)) / avgEntry) * 100

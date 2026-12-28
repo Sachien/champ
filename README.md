@@ -6,6 +6,7 @@ A client-side trading journal for recording trades, tracking open positions, and
 
 - **Trades:** Create and edit trades, record entry and exit legs with charges, add notes and tags, archive trades, search, filter, sort, and export the filtered results to CSV. Choose an expiry month for futures trades or Cash; Trades and Positions show a Segment column (`Future` or `Cash`).
 - **Futures-to-Cash exits:** For Long trades with an expiry month, Trade Details can convert a futures position to cash using paired Sell Future and Buy Equity quantities, prices, and charges.
+- **Trade adjustments:** Add an adjustment to any trade for rollover, intraday buy-sell, dividends, or a custom description. Enter paired Sell/Buy details to calculate gross P&L and charges, or manually override Gross P&L, Total Charges, and Net P&L. Adjustments contribute to trade Net Profit and R without changing open quantity, and appear separately in the Feed.
 - **Position Manager:** Review open positions, exposure, open risk, unrealised profit, CMP, and R-multiples. Future trades show an `F` marker at the symbol's top-right. Update Current SL and CMP from the table.
 - **Summary:** Review performance by month, quarter, or year, with journal adjustments included in the summary.
 - **Multiple journals:** Keep separate trades and settings for each journal and switch between them from the navbar settings menu.

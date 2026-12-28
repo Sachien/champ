@@ -14,6 +14,7 @@ const EVENT_TYPES = [
   { key: "pyramid", label: "Pyramid Trades" },
   { key: "partial", label: "Partial Exits" },
   { key: "closed", label: "Closed Trades" },
+  { key: "adjustment", label: "Adjustments" },
 ];
 
 export function mountPage() {
@@ -82,12 +83,14 @@ function renderEvent(event) {
     pyramid: "Pyramid Order",
     partial: "Partial Exit Order",
     closed: "Close Trade Order",
+    adjustment: "Trade Adjustment",
   };
   const icons = {
     opened: "↔",
     pyramid: "⇈",
     partial: "↘",
     closed: "✕",
+    adjustment: "±",
   };
   const direction =
     event.category === "opened" || event.category === "pyramid"
@@ -101,9 +104,16 @@ function renderEvent(event) {
           <h2 class="text-sm font-semibold">${titles[event.category]} for ${esc(event.symbol)}</h2>
           <p class="mt-1 text-sm text-gray-11">${formatDateDisplay(event.date)}${direction}</p>
           <p class="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-sm">
-            <span>Quantity: <span class="font-mono-num">${formatINR(event.qty)}</span></span>
-            <span>Price: <span class="font-mono-num">${formatPrice(event.price)}</span></span>
+            ${
+              event.category === "adjustment"
+                ? `<span>Gross P&amp;L: <span class="font-mono-num">${formatINR(event.grossPnl, 2)}</span></span>
             <span>Charges: <span class="font-mono-num">${formatINR(event.charges, 2)}</span></span>
+            <span>Net P&amp;L: <span class="font-mono-num">${formatINR(event.grossPnl - event.charges, 2)}</span></span>
+            ${event.description ? `<span>Description: <span class="text-gray-12">${esc(event.description)}</span></span>` : ""}`
+                : `<span>Quantity: <span class="font-mono-num">${formatINR(event.qty)}</span></span>
+            <span>Price: <span class="font-mono-num">${formatPrice(event.price)}</span></span>
+            <span>Charges: <span class="font-mono-num">${formatINR(event.charges, 2)}</span></span>`
+            }
           </p>
           <button data-view-trade="${esc(event.tradeId)}" class="mt-2 h-8 rounded-md border border-gray-7 px-3 text-sm font-medium hover:bg-gray-a4">View Details</button>
         </div>

@@ -12,6 +12,21 @@ export function buildTradeFeed(trades) {
           a.index - b.index,
       );
     for (const { leg, index } of legs) {
+      if (leg.side === "ADJUSTMENT") {
+        events.push({
+          id: `${trade.id}-${leg.id || index}`,
+          tradeId: trade.id,
+          symbol: trade.symbol,
+          direction: trade.type,
+          date: leg.date,
+          side: leg.side,
+          grossPnl: Number(leg.grossPnl || 0),
+          charges: Number(leg.charges || 0),
+          description: String(leg.description || "").trim(),
+          category: "adjustment",
+        });
+        continue;
+      }
       const qty = Number(leg.qty || 0);
       let category;
       if (leg.side === "ENTRY") {

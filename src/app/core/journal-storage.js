@@ -34,11 +34,13 @@ function saveBackupThrottled() {
 /**
  * @typedef {Object} TradeLeg
  * @property {string} id
- * @property {'ENTRY'|'EXIT'} side
+ * @property {'ENTRY'|'EXIT'|'ADJUSTMENT'} side
  * @property {string} date
- * @property {number} price
- * @property {number} qty
+ * @property {number} [price]
+ * @property {number} [qty]
  * @property {number} charges
+ * @property {number} [grossPnl]
+ * @property {string} [description]
  */
 
 /**

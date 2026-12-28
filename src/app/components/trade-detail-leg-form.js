@@ -1,7 +1,16 @@
 import { todayISO } from "../core/formatters.js";
 import { calculateBrokerage } from "../utils/trades.js";
-
-export const FUTURES_TO_CASH = "FUTURES_TO_CASH";
+import {
+  ADJUSTMENT,
+  FUTURES_TO_CASH,
+  renderAdjustment,
+  renderFuturesExit,
+} from "./trade-detail-special-leg.js";
+import {
+  calculateAdjustment,
+  calculateConversion,
+  validateConversionFields,
+} from "./trade-detail-leg-calculations.js";
 
 export function renderTradeLegForm(trade) {
   const hasFuture =
@@ -12,6 +21,7 @@ export function renderTradeLegForm(trade) {
         <option value="EXIT" ${hasFuture ? "" : "selected"}>EXIT</option>
         <option value="ENTRY">PYRAMID (ENTRY)</option>
         ${hasFuture ? `<option value="${FUTURES_TO_CASH}" selected>EXIT (Fut⇄Cash)</option>` : ""}
+        <option value="${ADJUSTMENT}">ADJUSTMENT</option>
       </select>
       <input name="date" type="date" value="${todayISO()}" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num" />
       <input name="qty" type="number" min="1" placeholder="Qty" required class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs font-mono-num disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
@@ -24,48 +34,32 @@ export function renderTradeLegForm(trade) {
         </div>
       </div>
       <button type="submit" class="h-8 px-3 rounded bg-accent-9 text-white text-xs font-medium">+ Add Leg</button>
-      ${
-        hasFuture
-          ? `<div data-futures-exit hidden class="col-span-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${renderConversionRow("sell", "Sell")}
-          ${renderConversionRow("buy", "Buy")}
-        </div>`
-          : ""
-      }
+      ${renderFuturesExit()}
+      ${renderAdjustment()}
     </form>`;
-}
-
-function renderConversionRow(prefix, label) {
-  return `
-    <div class="grid grid-cols-4 items-end gap-2 rounded border border-gray-6 p-2">
-      <strong class="pb-2 text-xs">${label}</strong>
-      <label class="text-xs text-gray-11">Qty
-        <input name="${prefix}Qty" type="number" min="1" step="1" required disabled placeholder="Qty" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
-      </label>
-      <label class="text-xs text-gray-11">Price
-        <input name="${prefix}Price" type="number" min="0.01" step="0.01" required disabled placeholder="Price" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
-      </label>
-      <label class="text-xs text-gray-11">Charges
-        <input name="${prefix}Charges" type="number" step="0.01" tabindex="-1" required placeholder="Charges" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
-      </label>
-    </div>`;
 }
 
 export function bindTradeLegForm(form, trade, onSave) {
   const field = (name) => form.elements.namedItem(name);
-  const section = form.querySelector("[data-futures-exit]");
-  const hasFuture = Boolean(section);
+  const futuresSection = form.querySelector("[data-futures-exit]");
+  const adjustmentSection = form.querySelector("[data-adjustment]");
   const primaryFields = ["qty", "price", "charges"].map(field);
-  const conversionFields = hasFuture
-    ? [
-        "sellQty",
-        "buyQty",
-        "sellPrice",
-        "buyPrice",
-        "sellCharges",
-        "buyCharges",
-      ].map(field)
-    : [];
+  const conversionFields = [
+    "sellQty",
+    "buyQty",
+    "sellPrice",
+    "buyPrice",
+    "sellCharges",
+    "buyCharges",
+  ].map(field);
+  const adjustmentFields = [
+    "adjSellQty",
+    "adjBuyQty",
+    "adjSellPrice",
+    "adjBuyPrice",
+    "adjSellCharges",
+    "adjBuyCharges",
+  ].map(field);
   const calculatorRadios = form.querySelectorAll('input[name="seg"]');
   const qtyInput = field("qty");
   const entries = (trade.legs || [])
@@ -75,8 +69,8 @@ export function bindTradeLegForm(form, trade, onSave) {
     .filter((leg) => leg.side === "EXIT")
     .reduce((total, leg) => total + Number(leg.qty || 0), 0);
   const remainingQty = Math.max(0, entries - exits);
-  const isConversion = () =>
-    hasFuture && field("side").value === FUTURES_TO_CASH;
+  const isConversion = () => field("side").value === FUTURES_TO_CASH;
+  const isAdjustment = () => field("side").value === ADJUSTMENT;
 
   const updateCharges = () => {
     if (form.seg.value && qtyInput.value && field("price").value) {
@@ -92,78 +86,86 @@ export function bindTradeLegForm(form, trade, onSave) {
   };
 
   const validateConversion = () => {
-    const sellQty = field("sellQty");
-    const buyQty = field("buyQty");
-    const sell = Number(sellQty.value || 0);
-    const buy = Number(buyQty.value || 0);
-    const sellTooLarge = sell > remainingQty;
-    const buyTooLarge = buy > remainingQty;
-    sellQty.setCustomValidity(
-      sellTooLarge
-        ? `Sell quantity cannot exceed the remaining open quantity of ${remainingQty}.`
-        : "",
-    );
-    buyQty.setCustomValidity(
-      buyTooLarge
-        ? `Buy quantity cannot exceed the remaining open quantity of ${remainingQty}.`
-        : buyQty.value && sellQty.value && buy >= sell
-          ? "Buy quantity must be less than sell quantity."
-          : "",
-    );
-    return (
-      !sellTooLarge &&
-      !buyTooLarge &&
-      (!sellQty.value || !buyQty.value || buy < sell)
-    );
+    return validateConversionFields(field, remainingQty);
   };
 
   const updateConversion = () => {
-    const sellQty = Number(field("sellQty").value || 0);
-    const buyQty = Number(field("buyQty").value || 0);
-    const sellPrice = Number(field("sellPrice").value || 0);
-    const buyPrice = Number(field("buyPrice").value || 0);
-    const sellCharges =
-      sellQty && sellPrice
-        ? calculateBrokerage("fut", "sell", sellQty, sellPrice)
-        : "";
-    const buyCharges =
-      buyQty && buyPrice
-        ? calculateBrokerage("eq", "buy", buyQty, buyPrice)
-        : "";
-    field("sellCharges").value = sellCharges;
-    field("buyCharges").value = buyCharges;
+    const result = calculateConversion(field);
+    field("sellCharges").value = result.sellCharges;
+    field("buyCharges").value = result.buyCharges;
     primaryFields.forEach((input) => (input.value = ""));
-    if (
-      sellQty > buyQty &&
-      sellPrice &&
-      buyPrice &&
-      sellCharges !== "" &&
-      buyCharges !== ""
-    ) {
-      const qty = sellQty - buyQty;
-      field("qty").value = qty;
-      field("price").value =
-        sellPrice + (buyQty / qty) * (sellPrice - buyPrice);
-      field("charges").value = Number(sellCharges) + Number(buyCharges);
-    }
+    field("qty").value = result.qty;
+    field("price").value = result.price;
+    field("charges").value = result.charges;
     validateConversion();
+  };
+
+  const updateAdjustment = () => {
+    const result = calculateAdjustment({
+      sellQty: Number(field("adjSellQty").value || 0),
+      buyQty: Number(field("adjBuyQty").value || 0),
+      sellPrice: Number(field("adjSellPrice").value || 0),
+      buyPrice: Number(field("adjBuyPrice").value || 0),
+      segment: form.seg.value,
+    });
+    field("adjSellCharges").value = result.sellCharges;
+    field("adjBuyCharges").value = result.buyCharges;
+    field("qty").placeholder = "Gross P&L";
+    field("qty").value = result.grossPnl;
+    field("price").placeholder = "Total Charges";
+    field("price").value = result.charges;
+    field("charges").placeholder = "Net P&L";
+    field("charges").value = result.netPnl;
   };
 
   const syncMode = () => {
     const conversion = isConversion();
-    if (section) section.hidden = !conversion;
-    primaryFields.forEach((input) => (input.disabled = conversion));
+    const adjustment = isAdjustment();
+    const special = conversion || adjustment;
+    futuresSection.hidden = !conversion;
+    adjustmentSection.hidden = !adjustment;
+    futuresSection.style.display = conversion ? "grid" : "none";
+    adjustmentSection.style.display = adjustment ? "grid" : "none";
+    primaryFields.forEach((input) => {
+      input.disabled = conversion;
+      input.required = !conversion;
+    });
+    if (adjustment) {
+      field("qty").removeAttribute("min");
+    } else if (!conversion) {
+      field("qty").setAttribute("min", "1");
+    }
     calculatorRadios.forEach((radio) => (radio.disabled = conversion));
+    field("description").disabled = !adjustment;
     conversionFields.forEach((input) => {
       input.disabled = !conversion;
       input.required = conversion;
     });
+    adjustmentFields.forEach((input) => {
+      input.disabled = !adjustment;
+      input.required =
+        adjustment && !String(input.name).toLowerCase().includes("charges");
+    });
+    ["sellCharges", "buyCharges"].forEach((name) => {
+      field(name).disabled = !conversion;
+      field(name).required = false;
+    });
+    if (!special) {
+      field("qty").placeholder = "Qty";
+      field("price").placeholder = "Price";
+      field("charges").placeholder = "Charges";
+      field("qty").value = "";
+      field("price").value = "";
+      field("charges").value = "";
+    }
     if (conversion) updateConversion();
+    else if (adjustment) updateAdjustment();
     else updateCharges();
   };
 
   const validate = () => {
     if (isConversion()) return validateConversion();
+    if (isAdjustment()) return true;
     const exceeds =
       field("side").value === "EXIT" && Number(qtyInput.value) > remainingQty;
     qtyInput.setCustomValidity(
@@ -175,20 +177,68 @@ export function bindTradeLegForm(form, trade, onSave) {
   };
 
   form.addEventListener("input", (event) => {
-    if (
-      event.target === field("charges") ||
-      event.target === field("sellCharges") ||
-      event.target === field("buyCharges")
-    )
+    if (isAdjustment() && event.target === field("qty")) {
+      field("charges").value =
+        Number(field("qty").value || 0) - Number(field("price").value || 0);
       return validate();
+    }
+    if (isAdjustment() && event.target === field("price")) {
+      field("charges").value =
+        Number(field("qty").value || 0) - Number(field("price").value || 0);
+      return validate();
+    }
+    if (isAdjustment() && event.target === field("charges")) {
+      field("qty").value =
+        Number(field("charges").value || 0) + Number(field("price").value || 0);
+      return validate();
+    }
+    if (
+      event.target === field("sellCharges") ||
+      event.target === field("buyCharges") ||
+      event.target === field("adjSellCharges") ||
+      event.target === field("adjBuyCharges")
+    ) {
+      if (isAdjustment()) {
+        const sellQty = Number(field("adjSellQty").value || 0);
+        const buyQty = Number(field("adjBuyQty").value || 0);
+        const sellPrice = Number(field("adjSellPrice").value || 0);
+        const buyPrice = Number(field("adjBuyPrice").value || 0);
+        const grossPnl =
+          sellQty && buyQty && sellPrice && buyPrice
+            ? sellQty * sellPrice - buyQty * buyPrice
+            : 0;
+        const totalCharges =
+          Number(field("adjSellCharges").value || 0) +
+          Number(field("adjBuyCharges").value || 0);
+        field("qty").value = grossPnl;
+        field("price").value = totalCharges;
+        field("charges").value = grossPnl - totalCharges;
+      }
+      if (isConversion()) {
+        field("charges").value =
+          Number(field("sellCharges").value || 0) +
+          Number(field("buyCharges").value || 0);
+      }
+      return validate();
+    }
+    if (event.target === field("charges")) return validate();
     if (
       isConversion()
         ? ["sellQty", "buyQty", "sellPrice", "buyPrice"].includes(
             event.target.name,
           )
-        : ["qty", "price", "seg"].includes(event.target.name)
+        : isAdjustment()
+          ? [
+              "adjSellQty",
+              "adjBuyQty",
+              "adjSellPrice",
+              "adjBuyPrice",
+              "seg",
+            ].includes(event.target.name)
+          : ["qty", "price", "seg"].includes(event.target.name)
     ) {
       if (isConversion()) updateConversion();
+      else if (isAdjustment()) updateAdjustment();
       else updateCharges();
     }
     validate();
@@ -201,6 +251,19 @@ export function bindTradeLegForm(form, trade, onSave) {
     event.preventDefault();
     if (!validate()) {
       form.reportValidity();
+      return;
+    }
+    if (isAdjustment()) {
+      onSave(
+        {
+          side: ADJUSTMENT,
+          date: field("date").value,
+          description: field("description").value.trim(),
+          grossPnl: Number(field("qty").value || 0),
+          charges: Number(field("price").value || 0),
+        },
+        false,
+      );
       return;
     }
     onSave(
