@@ -21,16 +21,7 @@
 import { SORTABLE_COLUMNS } from "../core/columns-config.js";
 import { esc } from "../core/formatters.js";
 import { formatLtpAge, startLtpAgeRefresh } from "../utils/ltp-age.js";
-
-const QUICK_FILTERS = [
-  { key: "all", label: "All Trades" },
-  { key: "long", label: "Long Positions" },
-  { key: "short", label: "Short Positions" },
-  { key: "open", label: "Open Positions" },
-  { key: "closed", label: "Closed Trades" },
-  { key: "winning", label: "Winning Trades" },
-  { key: "losing", label: "Losing Trades" },
-];
+import { getToolbarFilters } from "./toolbar-filters.js";
 
 class AppToolbar extends HTMLElement {
   static get observedAttributes() {
@@ -99,10 +90,13 @@ class AppToolbar extends HTMLElement {
       })
       .join("");
 
-    const filterOpts = QUICK_FILTERS.map(
-      (f) =>
-        `<option value="${f.key}" ${f.key === quick ? "selected" : ""}>${f.label}${f.key === "all" ? ` (${totalCount})` : ""}</option>`,
-    ).join("");
+    const filterOptions = getToolbarFilters(mode);
+    const filterOpts = filterOptions
+      .map(
+        (f) =>
+          `<option value="${f.key}" ${f.key === quick ? "selected" : ""}>${f.label}${f.key === "all" ? ` (${totalCount})` : ""}</option>`,
+      )
+      .join("");
 
     const sortOpts = SORTABLE_COLUMNS.map(
       (c) =>
