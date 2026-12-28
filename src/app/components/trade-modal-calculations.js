@@ -36,17 +36,24 @@ export function bindTradeModalCalculations(form, root, mode, currentMonth) {
     root.querySelector('[data-calc="size"]').textContent = size
       ? formatINR(size)
       : "—";
-    updateCharges();
   };
 
   bindTradeRiskSync(form);
-  form.addEventListener("input", updateCalcs);
+  form.addEventListener("input", (event) => {
+    if (event.target === form.charges) return;
+    updateCalcs();
+    if (["qty", "price", "type", "seg"].includes(event.target.name)) {
+      updateCharges();
+    }
+  });
   form.querySelectorAll('input[name="seg"]').forEach((radio) =>
     radio.addEventListener("change", () => {
       if (mode === "create") {
         form.future.value = radio.value === "eq" ? "" : currentMonth();
       }
+      updateCharges();
     }),
   );
   updateCalcs();
+  updateCharges();
 }

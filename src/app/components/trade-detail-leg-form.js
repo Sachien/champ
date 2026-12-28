@@ -4,7 +4,8 @@ import { calculateBrokerage } from "../utils/trades.js";
 export const FUTURES_TO_CASH = "FUTURES_TO_CASH";
 
 export function renderTradeLegForm(trade) {
-  const hasFuture = trade.type === "Long" && Boolean(String(trade.future || "").trim());
+  const hasFuture =
+    trade.type === "Long" && Boolean(String(trade.future || "").trim());
   return `
     <form data-leg-form class="grid grid-cols-2 sm:grid-cols-7 gap-2 pt-2 border-t border-gray-6">
       <select name="side" class="h-8 px-2 rounded border border-gray-7 bg-gray-1 text-xs">
@@ -45,7 +46,7 @@ function renderConversionRow(prefix, label) {
         <input name="${prefix}Price" type="number" min="0.01" step="0.01" required disabled placeholder="Price" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
       </label>
       <label class="text-xs text-gray-11">Charges
-        <input name="${prefix}Charges" type="number" step="0.01" tabindex="-1" required disabled placeholder="Charges" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
+        <input name="${prefix}Charges" type="number" step="0.01" tabindex="-1" required placeholder="Charges" class="mt-1 h-8 w-full rounded border border-gray-7 bg-gray-1 px-2 text-xs disabled:cursor-not-allowed disabled:opacity-60 disabled:bg-gray-3" />
       </label>
     </div>`;
 }
@@ -173,9 +174,23 @@ export function bindTradeLegForm(form, trade, onSave) {
     return !exceeds;
   };
 
-  form.addEventListener("input", () => {
-    if (isConversion()) updateConversion();
-    else updateCharges();
+  form.addEventListener("input", (event) => {
+    if (
+      event.target === field("charges") ||
+      event.target === field("sellCharges") ||
+      event.target === field("buyCharges")
+    )
+      return validate();
+    if (
+      isConversion()
+        ? ["sellQty", "buyQty", "sellPrice", "buyPrice"].includes(
+            event.target.name,
+          )
+        : ["qty", "price", "seg"].includes(event.target.name)
+    ) {
+      if (isConversion()) updateConversion();
+      else updateCharges();
+    }
     validate();
   });
   field("side").addEventListener("change", syncMode);
