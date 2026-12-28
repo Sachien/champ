@@ -21,7 +21,7 @@ export function openDeltaDetails(popover, { symbol, details }) {
   popover.wrapModal(
     `1Day Δ · ${symbol}`,
     `
-      <p class="mb-2 text-xs text-gray-11">Prices used for the two dated value snapshots. Priority per date: override, then API LTP, then imported LTP.</p>
+      <p class="mb-2 text-xs text-gray-11">Prices used for the latest consecutive working-day snapshots. Priority per date: override, then API LTP, then imported LTP.</p>
       <div class="overflow-x-auto">
         <table class="w-full text-xs">
           <thead><tr class="border-b border-gray-6 text-gray-11"><th class="text-left font-medium">Snapshot</th><th class="text-left font-medium">Date</th><th class="text-right font-medium">Price</th><th class="text-right font-medium">Source</th></tr></thead>

@@ -15,10 +15,20 @@ export function computePositionKPIs(trades, currentYear = "2026") {
     0,
   );
   const unrealisedR = openTrades.reduce((s, t) => s + t.unrealisedR, 0);
-  const todaysChange = openTrades.reduce(
-    (s, t) => s + (t.deltaChanges ?? 0),
-    0,
-  );
+  const todaysChange = trades
+    .filter((trade) => {
+      if (trade.archived) return false;
+      if (trade.openQty > 0) return true;
+      const { previous, latest } = trade.deltaChangeDetails || {};
+      return (
+        trade.isClosed &&
+        previous &&
+        latest &&
+        trade.latestExitDate > previous.date &&
+        trade.latestExitDate <= latest.date
+      );
+    })
+    .reduce((s, t) => s + (t.deltaChanges ?? 0), 0);
 
   const sortedClosed = [...closedTrades].sort((a, b) =>
     (b.latestExitDate || "").localeCompare(a.latestExitDate || ""),

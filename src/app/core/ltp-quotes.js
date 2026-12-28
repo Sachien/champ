@@ -1,3 +1,6 @@
+import { todayISO } from "./formatters.js";
+import { getPreviousWorkingDayISO, isWorkingDay } from "../utils/dates.js";
+
 /**
  * Resolves a transient quote or the newest entry in a symbol's dated LTP map.
  * @returns {{ ltp: number, date?: string }|null}
@@ -92,7 +95,7 @@ export function resolveCmpQuote(
 }
 
 /**
- * Returns the gross value change when quantity was held on the earlier price date.
+ * Returns the gross value change between the latest consecutive working-day snapshots.
  * Includes dated trade entries and exits between snapshots; charges are excluded.
  * Priority per date: ltpOverrides > apiLtpMap > ltpMap.
  * @returns {{ delta: number, previous: { date: string, price: number, source: string }, latest: { date: string, price: number, source: string } }|null}
@@ -106,6 +109,7 @@ export function getTradeLtpDeltaDetails(
   const snapshots = ltpMap[trade.symbol] || {};
   const apiSnapshots = getApiLtpSnapshots(trade, apiLtpMap);
   const overrides = ltpOverrides[trade.symbol] || {};
+  const today = todayISO();
   const priceForDate = (date) =>
     Number(overrides[date] ?? apiSnapshots[date] ?? snapshots[date]);
   const sourceForDate = (date) =>
@@ -123,13 +127,17 @@ export function getTradeLtpDeltaDetails(
   ]
     .filter(
       (date) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(priceForDate(date)),
+        /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+        date <= today &&
+        isWorkingDay(date) &&
+        Number.isFinite(priceForDate(date)),
     )
-    .sort((dateA, dateB) => dateB.localeCompare(dateA))
-    .slice(0, 2);
-  if (dates.length < 2) return null;
+    .sort((dateA, dateB) => dateB.localeCompare(dateA));
+  if (!dates.length) return null;
 
-  const [latestDate, previousDate] = dates;
+  const latestDate = dates[0];
+  const previousDate = getPreviousWorkingDayISO(latestDate);
+  if (!dates.includes(previousDate)) return null;
   const latestPrice = priceForDate(latestDate);
   const previousPrice = priceForDate(previousDate);
 

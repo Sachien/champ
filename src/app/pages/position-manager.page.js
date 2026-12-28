@@ -29,6 +29,8 @@ import {
 } from "../core/journal-storage.js";
 import { PM_GRID_COLUMNS } from "../core/columns-config.js";
 import { getIsCompactTable } from "../core/local-ui-settings.js";
+import { todayISO } from "../core/formatters.js";
+import { getPreviousWorkingDayISO } from "../utils/dates.js";
 
 export function mountPage() {
   const statCard = document.querySelector("app-stat-card");
@@ -136,12 +138,21 @@ export function mountPage() {
 
   async function refreshQuotes({ manual = false } = {}) {
     if (ui.isRefreshingLtp) return;
-    const openTrades = ui.allTrades.filter((t) => t.openQty > 0 && !t.archived);
+    const today = todayISO();
+    const previousWorkingDay = getPreviousWorkingDayISO(today);
+    const relevantTrades = ui.allTrades.filter(
+      (t) =>
+        !t.archived &&
+        (t.openQty > 0 ||
+          (t.isClosed &&
+            t.latestExitDate >= previousWorkingDay &&
+            t.latestExitDate <= today)),
+    );
     const marketApiUrl = String(
       getState().settings?.marketApiBaseUrl || "",
     ).trim();
     if (!marketApiUrl) {
-      pruneMarketLtpCache(openTrades);
+      pruneMarketLtpCache(relevantTrades);
       ui.lastMarketApiUrl = "";
       ui.apiLtpMap = {};
       ui.ltpStatus = "";
@@ -155,8 +166,8 @@ export function mountPage() {
       render();
       return;
     }
-    if (!openTrades.length) {
-      pruneMarketLtpCache(openTrades);
+    if (!relevantTrades.length) {
+      pruneMarketLtpCache(relevantTrades);
       ui.apiLtpMap = {};
       ui.ltpStatus = "";
       ui.ltpUpdatedAt = "";
@@ -169,7 +180,7 @@ export function mountPage() {
     toolbar.setAttribute("ltp-loading", "true");
     try {
       const { ltpMap, failedSymbols, allFailed, updatedAt } = await fetchLTPs(
-        openTrades,
+        relevantTrades,
         { forceRefresh: manual },
       );
       if (pageController.signal.aborted) return;
