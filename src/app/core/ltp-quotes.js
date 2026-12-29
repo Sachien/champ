@@ -29,16 +29,20 @@ export function getLatestLtpQuote(value) {
 }
 
 export function getFutureLtpSnapshots(futuresByExpiry, futureMonth) {
-  const wantedMonth = String(futureMonth || "").trim().toLowerCase();
+  const wantedMonth = String(futureMonth || "")
+    .trim()
+    .toLowerCase();
   return (
     Object.entries(futuresByExpiry || {})
       .filter(([expiry]) => {
         const month = /^\d{4}-(\d{2})-\d{2}$/.exec(expiry)?.[1];
         return (
           month &&
-          new Date(2000, Number(month) - 1).toLocaleString("en", {
-            month: "short",
-          }).toLowerCase() === wantedMonth
+          new Date(2000, Number(month) - 1)
+            .toLocaleString("en", {
+              month: "short",
+            })
+            .toLowerCase() === wantedMonth
         );
       })
       .sort(([expiryA], [expiryB]) => expiryA.localeCompare(expiryB))[0]?.[1] ||
@@ -141,20 +145,20 @@ export function getTradeLtpDeltaDetails(
   const latestPrice = priceForDate(latestDate);
   const previousPrice = priceForDate(previousDate);
 
-  const previousQty = (trade.legs || []).reduce(
-    (qty, leg) =>
-      leg.date <= previousDate
-        ? qty +
+  const previousQty = (trade.legs || []).reduce((qty, leg) => {
+    if (leg.side !== "ENTRY" && leg.side !== "EXIT") return qty;
+    return leg.date <= previousDate
+      ? qty +
           (leg.side === "ENTRY" ? Number(leg.qty || 0) : -Number(leg.qty || 0))
-        : qty,
-    0,
-  );
+      : qty;
+  }, 0);
   if (previousQty <= 0) return null;
 
   let laterEntryCost = 0;
   let laterExitValue = 0;
   let latestQty = 0;
   for (const leg of trade.legs || []) {
+    if (leg.side !== "ENTRY" && leg.side !== "EXIT") continue;
     const qty = Number(leg.qty || 0);
     if (leg.date > previousDate && leg.date <= latestDate) {
       if (leg.side === "ENTRY") laterEntryCost += qty * Number(leg.price);
