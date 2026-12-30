@@ -14,27 +14,38 @@ export function pnlCls(value) {
 }
 
 export function cellBackground(row, key, mode) {
+  // In the Position Manager, highlight Trading Days in green when the position is fully open
+  // and has been held for at least five trading days.
   if (
     key === "tradingDays" &&
     mode === "pm" &&
     row.tradingDays >= 5 &&
     row.openPct === 100
   )
-    return "var(--orange-4)";
+    return "var(--green-4)";
+
+  // For the CMP column, highlight the displayed price based on where its value came
+  // from: gold for the average-entry fallback, or orange for a manual override.
   if (key === "cmp") {
     if (row.cmpSource === "avgEntry") return "var(--gold-7)";
     if (row.cmpSource === "override") return "var(--orange-4)";
   }
+
+  // In the Position Manager, highlight Open Risk R green when unrealized R is greater
+  // than 1 and the position has negative open risk.
   if (
     key === "openRiskR" &&
     mode === "pm" &&
     row.unrealisedR > 1 &&
-    row.openRisk < 0
+    row.openRiskR < 0
   )
-    return "var(--orange-4)";
+    return "var(--green-4)";
+
+  // For Unrealized R in the Position Manager, apply a green background for a strong
+  // gain on a fully open position and a red background when unrealizedR is less than openRiskR.
   if (key === "unrealisedR" && mode === "pm") {
     if (row.unrealisedR >= 4 && row.openPct === 100) return "var(--green-4)";
-    if (row.unrealisedR <= -1) return "var(--red-4)";
+    if (row.unrealisedR <= row.openRiskR) return "var(--red-4)";
   }
   return null;
 }
