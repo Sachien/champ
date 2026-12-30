@@ -27,6 +27,13 @@ export function cellBackground(row, key, mode) {
   // For the CMP column, highlight the displayed price based on where its value came
   // from: gold for the average-entry fallback, or orange for a manual override.
   if (key === "cmp") {
+    // Red takes precedence when the CMP is at or below the current stop-loss.
+    if (
+      Number.isFinite(Number(row.cmp)) &&
+      Number.isFinite(Number(row.currentSl)) &&
+      Number(row.cmp) <= Number(row.currentSl)
+    )
+      return "var(--red-4)";
     if (row.cmpSource === "avgEntry") return "var(--gold-7)";
     if (row.cmpSource === "override") return "var(--orange-4)";
   }
@@ -42,10 +49,9 @@ export function cellBackground(row, key, mode) {
     return "var(--green-4)";
 
   // For Unrealized R in the Position Manager, apply a green background for a strong
-  // gain on a fully open position and a red background when unrealizedR is less than openRiskR.
+  // gain on a fully open position.
   if (key === "unrealisedR" && mode === "pm") {
     if (row.unrealisedR >= 4 && row.openPct === 100) return "var(--green-4)";
-    if (row.unrealisedR <= row.openRiskR) return "var(--red-4)";
   }
   return null;
 }
