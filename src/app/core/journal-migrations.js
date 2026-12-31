@@ -1,4 +1,5 @@
 import { todayISO } from "./formatters.js";
+import { PM_GRID_COLUMNS } from "./columns-config.js";
 import {
   BACKUP_STORAGE_KEY,
   LOCAL_UI_SETTINGS_KEY,
@@ -213,6 +214,42 @@ function migrateVersion10To11() {
   return localStorageChanged || cacheChanged;
 }
 
+/** v11-to-v12 migration: carries forward local keys and prunes retired PM column keys. */
+function migrateVersion11To12() {
+  const backupsCopied = copyVersionedLocalStorageValue(
+    "champion_journal_db_v11_backups",
+    BACKUP_STORAGE_KEY,
+  );
+  const cacheCopied = copyVersionedLocalStorageValue(
+    "champion_journal_db_v11_ltp_cache",
+    LTP_CACHE_KEY,
+  );
+  const settingsCopied = copyVersionedLocalStorageValue(
+    "champion_journal_db_v11_settings",
+    LOCAL_UI_SETTINGS_KEY,
+  );
+  let columnsCleaned = false;
+  try {
+    const raw = localStorage.getItem(LOCAL_UI_SETTINGS_KEY);
+    if (raw) {
+      const settings = JSON.parse(raw);
+      const pmHidden = settings?.hiddenColumns?.positionManager;
+      if (Array.isArray(pmHidden)) {
+        const valid = new Set(PM_GRID_COLUMNS.map((c) => c.key));
+        const next = pmHidden.filter((key) => valid.has(key));
+        if (next.length !== pmHidden.length) {
+          settings.hiddenColumns.positionManager = next;
+          localStorage.setItem(LOCAL_UI_SETTINGS_KEY, JSON.stringify(settings));
+          columnsCleaned = true;
+        }
+      }
+    }
+  } catch (error) {
+    console.warn("Invalid saved local settings during v12 migration:", error);
+  }
+  return backupsCopied || cacheCopied || settingsCopied || columnsCleaned;
+}
+
 /** Removes the local storage key used by the retired previous-LTP feature. */
 function removeRetiredPreviousLtpStorage(storageKey) {
   try {
@@ -234,6 +271,7 @@ export function migrateJournalDatabase(database, storageKey, currentVersion) {
     9: migrateLtpImportBaseUrl,
     10: migrateLocalUISettings,
     11: migrateVersion10To11,
+    12: migrateVersion11To12,
   };
   while (sourceVersion < currentVersion) {
     sourceVersion += 1;

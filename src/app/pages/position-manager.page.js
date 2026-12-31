@@ -2,7 +2,7 @@
  * Controller for position-manager.html (/position-manager live open risk & unrealised P&L).
  */
 import "../components/app-stat-card.js";
-import "../components/app-trade-table.js";
+import "../components/app-position-table.js";
 import { wireSharedShell } from "./shared-shell.js";
 import {
   getState,
@@ -85,12 +85,12 @@ export function mountPage() {
     toolbar.setAttribute("ltp-updated-at", ui.ltpUpdatedAt);
 
     viewSlot.innerHTML = "";
-    const table = document.createElement("app-trade-table");
+    const table = document.createElement("app-position-table");
     viewSlot.appendChild(table);
     table.data = {
-      mode: "pm",
       rows: ui.openRows,
       visibleColumns: getVisibleColumns("positionManager"),
+      sortRule: ui.sortRules[0] || { column: "date", dir: "asc" },
     };
   }
 
@@ -98,10 +98,14 @@ export function mountPage() {
     ui.quickFilter = e.detail.quickFilter;
     render();
   });
-  toolbar.addEventListener("sort-change", (e) => {
-    ui.sortRules = [e.detail];
-    render();
-  });
+  document.addEventListener(
+    "sort-change",
+    (e) => {
+      ui.sortRules = [e.detail];
+      render();
+    },
+    { signal: pageController.signal },
+  );
   toolbar.addEventListener("refresh-ltp", () =>
     refreshQuotes({ manual: true }),
   );

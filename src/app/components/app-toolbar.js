@@ -122,7 +122,7 @@ class AppToolbar extends HTMLElement {
             ${filterOpts}
           </select>
           ${
-            mode !== "summary"
+            mode === "trade"
               ? `
             <div class="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-gray-7 bg-gray-1 text-sm">
               <span class="text-gray-11 text-xs">⇅</span>

@@ -25,38 +25,25 @@ export const DEFAULT_TRADE_COLUMNS = [
 
 export const DEFAULT_PM_COLUMNS = [
   "sno",
-  "type",
-  "segment",
-  "timeframe",
   "date",
-  "days",
-  "tradingDays",
-  "openQty",
-  "openPct",
-  "entry",
-  "rpt",
-  "oneR",
-  "sl",
-  "slPct",
-  "currentSl",
-  "exposure",
   "openRisk",
-  "openRiskR",
+  "unrealisedProfit",
+  "exposure",
+  "openQty",
+  "entry",
+  "currentSl",
+  "cmp",
+  "deltaChanges",
+  "netProfit",
   "tags",
   "recentNote",
-  "netProfit",
-  "cmp",
-  "changePct",
-  "deltaChanges",
-  "unrealisedProfit",
-  "unrealisedR",
 ];
 
 /** Creates the seeded single-JSON journal database. */
 export function createDefaultJournalDB() {
   const today = todayISO();
   return {
-    version: 11,
+    version: 12,
     activeJournalId: "journal-user",
     settings: {
       marketApiBaseUrl: "",
