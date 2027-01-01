@@ -22,12 +22,17 @@ function formatSigned(value, decimals = 2) {
   return `${sign}${Math.abs(num).toFixed(decimals)}`;
 }
 
+function formatCompactR(value) {
+  const formatted = formatR(value, false);
+  return formatted === "—" ? formatted : `${formatted.replace(/\.?0+$/, "")}R`;
+}
+
 function renderShareBar(pct) {
   const safe = Number.isFinite(pct) ? Math.max(0, pct) : 0;
   const width = Math.min(100, safe);
-  return `<div class="flex items-center justify-end gap-2 text-xs text-gray-11 leading-4">
-    <span class="h-1 w-16 shrink-0 overflow-hidden bg-gray-4" aria-hidden="true"><span class="block h-full bg-gray-11" style="width:${width.toFixed(2)}%"></span></span>
+  return `<div class="flex flex-col items-end text-xs text-gray-11 leading-4">
     <span class="min-w-[6ch]">${safe.toFixed(2)}%</span>
+    <span class="h-1 w-16 shrink-0 overflow-hidden bg-gray-4" aria-hidden="true"><span class="block h-full bg-gray-11" style="width:${width.toFixed(2)}%"></span></span>
   </div>`;
 }
 
@@ -72,7 +77,7 @@ export function formatPositionCell(row, key, totals) {
     case "date":
       return `<div class="flex flex-col leading-tight">
         <div class="truncate">${formatShortDate(row.date)}</div>
-        <div class="truncate text-xs text-gray-11 leading-4">${formatINR(row.days, 0)} (${formatINR(row.tradingDays, 0)})</div>
+        <div class="truncate text-xs text-gray-11 leading-4">${formatINR(row.days, 0)}(${formatINR(row.tradingDays, 0)})</div>
       </div>`;
     case "exposure": {
       const share =
@@ -93,14 +98,13 @@ export function formatPositionCell(row, key, totals) {
       return `<div class="flex flex-col items-end leading-tight">
         <button data-copy-value="${formatPrice(row.entry)}" class="underline decoration-dotted hover:text-accent-11" title="Copy Entry Price">${formatPrice(row.entry)}</button>
         <div class="text-xs text-gray-11 leading-4">
-          <button data-copy-value="${formatPrice(row.oneR)}" class="underline decoration-dotted hover:text-accent-11" title="Copy 1R">${formatPrice(row.oneR)}</button>
-          <span>(${formatINR(row.rpt, 0)})</span>
+          <button data-copy-value="${formatPrice(row.oneR)}" class="underline decoration-dotted hover:text-accent-11" title="Copy 1R">${formatPrice(row.oneR)}</button><span>(${formatINR(row.rpt, 0)})</span>
         </div>
       </div>`;
     case "currentSl":
       return `<div class="flex flex-col items-end leading-tight">
         <button data-edit-sl="${esc(row.id)}" data-copy-value="${formatPrice(row.currentSl)}" data-val="${row.currentSl}" class="underline decoration-dotted hover:text-accent-11" title="Click to copy Current SL; double-click to edit">${formatPrice(row.currentSl)}</button>
-        <div class="truncate text-xs text-gray-11 leading-4">${formatPrice(row.sl)} (${formatPct(row.slPct, 2)})</div>
+        <div class="truncate text-xs text-gray-11 leading-4">${formatPrice(row.sl)}(${formatPct(row.slPct, 2)})</div>
       </div>`;
     case "openRisk": {
       const share =
@@ -108,7 +112,7 @@ export function formatPositionCell(row, key, totals) {
           ? (Math.abs(row.openRisk) / totals.negRisk) * 100
           : 0;
       return `<div class="flex flex-col leading-tight">
-        <div class="truncate"><span class="${pnlCls(row.openRisk)}">${formatINR(row.openRisk, 0)} (${formatR(row.openRiskR)})</span></div>
+        <div class="truncate"><span class="${pnlCls(row.openRisk)}">${formatINR(row.openRisk, 0)}(${formatCompactR(row.openRiskR)})</span></div>
         ${renderShareBar(share)}
       </div>`;
     }
@@ -124,13 +128,13 @@ export function formatPositionCell(row, key, totals) {
       const pct = previous.price > 0 ? (diff / previous.price) * 100 : 0;
       return `<div class="flex flex-col items-end leading-tight">
         <button data-delta-details="${esc(row.id)}" class="underline decoration-dotted ${pnlCls(row.deltaChanges)}" title="View 1Day Δ calculation">${formatINR(row.deltaChanges, 0)}</button>
-        <div class="truncate text-xs text-gray-11 leading-4">${formatSigned(diff, 2)} (${formatSigned(pct, 2)}%)</div>
+        <div class="truncate text-xs text-gray-11 leading-4">${formatSigned(diff, 2)}(${formatSigned(pct, 2)}%)</div>
       </div>`;
     }
     case "unrealisedProfit":
       return `<div class="flex flex-col items-end leading-tight">
         <div class="truncate ${pnlCls(row.unrealisedProfit)}">${formatINR(row.unrealisedProfit, 0)}</div>
-        <div class="truncate text-xs leading-4 ${pnlCls(row.unrealisedR)}">${formatR(row.unrealisedR)}</div>
+        <div class="truncate text-xs leading-4 ${pnlCls(row.unrealisedR)}">${formatCompactR(row.unrealisedR)}</div>
       </div>`;
     case "netProfit":
       return `<span class="${pnlCls(row.netProfit)}">${formatINR(row.netProfit, 0)}</span>`;

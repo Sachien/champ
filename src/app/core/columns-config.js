@@ -36,7 +36,7 @@ export const PM_GRID_COLUMNS = [
   {
     key: "date",
     label: "Date",
-    caption: "Days (T Days)",
+    caption: "Days",
     description: "Entry Date, Days (Trading Days)",
     align: "left",
     mono: true,
