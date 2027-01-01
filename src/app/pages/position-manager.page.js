@@ -70,7 +70,10 @@ export function mountPage() {
       ),
     );
     ui.allTrades = allComputed;
-    statCard.kpis = computePositionKPIs(allComputed);
+    statCard.kpis = computePositionKPIs(
+      allComputed,
+      String(new Date().getFullYear()),
+    );
 
     const openOnly = allComputed.filter((t) => t.openQty > 0 && !t.archived);
     ui.openRows = sortTrades(

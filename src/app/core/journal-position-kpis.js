@@ -1,10 +1,10 @@
 /**
  * Computes top KPI summary cards for /position-manager.
  * @param {Array<Object>} trades Computed trades
- * @param {string} [currentYear='2026']
+ * @param {string} currentYear
  * @returns {Object}
  */
-export function computePositionKPIs(trades, currentYear = "2026") {
+export function computePositionKPIs(trades, currentYear) {
   const openTrades = trades.filter((t) => t.openQty > 0 && !t.archived);
   const closedTrades = trades.filter((t) => t.isClosed && !t.archived);
   const exposure = openTrades.reduce((s, t) => s + t.exposure, 0);
@@ -35,7 +35,7 @@ export function computePositionKPIs(trades, currentYear = "2026") {
   );
   const last10 = sortedClosed.slice(0, 10).reduce((s, t) => s + t.netProfit, 0);
   const thisYear = closedTrades
-    .filter((t) => t.latestExitDate?.startsWith(currentYear))
+    .filter((t) => t.date?.startsWith(currentYear))
     .reduce((s, t) => s + t.netProfit, 0);
   const allTime = closedTrades.reduce((s, t) => s + t.netProfit, 0);
 
