@@ -33,6 +33,7 @@ export function mountPage() {
     const allComputed = journal.trades.map((t) =>
       computeTradeMetrics(t, journal.ltpMap || {}, journal.ltpOverrides),
     );
+    const periodTrades = filterTrades(allComputed);
     ui.computed = filterTrades(allComputed, { quickFilter: ui.quickFilter });
 
     toolbar.setAttribute("tab", ui.granularity);
@@ -46,6 +47,7 @@ export function mountPage() {
       ui.computed,
       journal.adjustments,
       ui.granularity,
+      periodTrades,
     );
   }
 

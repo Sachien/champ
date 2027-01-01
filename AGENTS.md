@@ -142,11 +142,12 @@ After editing files, run Prettier on every changed file using explicit paths (fo
   - `filterTrades(trades, { search, quickFilter, tag, includeArchived })`
   - `sortTrades(trades, [{ column, dir }])`
   - `computePositionKPIs(trades, currentYear)`
-  - `computeSummaryMatrix(trades, adjustments, granularity)` (`Monthly` | `Quarterly` | `Yearly`)
+  - `computeSummaryMatrix(trades, adjustments, granularity, periodTrades?)` (`Monthly` | `Quarterly` | `Yearly`)
 
 ### Current UI Behavior
 
 - Trades and Positions have sortable columns. Trades uses the toolbar sort dropdown and defaults to Date descending; Positions sorts via clickable column headers (`Date` toggles `asc`/`desc`; other sortable columns cycle `asc` → `desc` → `Date asc`) and defaults to Date ascending for open, unarchived trades. The toolbar sort dropdown is hidden on Positions. The Summary page uses its period tabs instead.
+- Summary period columns are dynamic and sorted newest-first. They include periods containing active trade entry dates, any trade-leg dates, or standalone journal adjustment dates, and remain based on all non-archived trades when the quick filter changes. Trade counts and performance metrics are grouped by the trade's first entry date; `Total Profit (By Entry Date)` and `Total R Gained (Net ₹)` use that date, while `Total Profit (By Close Date)` and `Total R Gained (By Close Date)` include fully closed trades grouped by latest exit date.
 - Positions lists only open trades, so its filter offers All Positions, Long Positions, and Short Positions; closed, winning, and losing trade filters remain available on Trades.
 - Trades and Positions include a Segment column: `Future` when the trade has a futures expiry, otherwise `Cash`. Future trades also show a small `F` marker at the top-right of the symbol.
 - Trades store `future` as a month abbreviation (`Jan`–`Dec`); Cash is stored as an empty string. New trades default to the current month. Equity in the Charges Calculator switches the expiry dropdown to Cash; Futures switches it to the current month. Users may change the dropdown manually. Editing selects Equity or Futures by whichever calculator result is closer to the first leg's saved charges.

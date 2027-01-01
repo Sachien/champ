@@ -17,56 +17,51 @@ const MONTH_SHORT = [
   "Dec",
 ];
 
-function buildPeriods(granularity, anchorISO = "2026-12-09") {
-  const anchor = new Date(anchorISO);
-  const periods = [];
-  if (granularity === "Yearly") {
-    for (let i = 0; i < 4; i++) {
-      const y = anchor.getFullYear() - i;
-      periods.push({
-        key: `${y}`,
-        label: `${y}`,
-        match: (iso) => iso?.startsWith(`${y}`),
-      });
+function buildPeriods(granularity, trades, adjustments) {
+  const periods = new Map();
+  const addDate = (date) => {
+    const match = /^(\d{4})-(\d{2})-/.exec(String(date || ""));
+    if (!match) return;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    if (month < 1 || month > 12) return;
+
+    let key;
+    let label;
+    let matchesPeriod;
+    if (granularity === "Yearly") {
+      key = `${year}`;
+      label = key;
+      matchesPeriod = (iso) => iso?.startsWith(`${year}-`);
+    } else if (granularity === "Quarterly") {
+      const quarter = Math.ceil(month / 3);
+      key = `${year}-Q${quarter}`;
+      label = `Q${quarter} ${year}`;
+      matchesPeriod = (iso) => {
+        if (typeof iso !== "string" || !iso.startsWith(`${year}-`))
+          return false;
+        const isoMonth = Number(iso.slice(5, 7));
+        return isoMonth >= (quarter - 1) * 3 + 1 && isoMonth <= quarter * 3;
+      };
+    } else {
+      const prefix = `${year}-${String(month).padStart(2, "0")}`;
+      key = prefix;
+      label = `${MONTH_SHORT[month - 1]} ${year}`;
+      matchesPeriod = (iso) => iso?.startsWith(prefix);
     }
-    return periods;
+
+    if (!periods.has(key))
+      periods.set(key, { key, label, match: matchesPeriod });
+  };
+
+  for (const trade of trades) {
+    addDate(trade.date);
+    addDate(trade.latestExitDate);
+    for (const leg of trade.legs || []) addDate(leg.date);
   }
-  if (granularity === "Quarterly") {
-    let y = anchor.getFullYear();
-    let q = Math.floor(anchor.getMonth() / 3) + 1;
-    for (let i = 0; i < 6; i++) {
-      const mStart = (q - 1) * 3 + 1;
-      const mEnd = q * 3;
-      const curY = y;
-      periods.push({
-        key: `${curY}-Q${q}`,
-        label: `Q${q} ${curY}`,
-        match: (iso) => {
-          if (!iso) return false;
-          const [iy, im] = iso.split("-").map(Number);
-          return iy === curY && im >= mStart && im <= mEnd;
-        },
-      });
-      q -= 1;
-      if (q === 0) {
-        q = 4;
-        y -= 1;
-      }
-    }
-    return periods;
-  }
-  for (let i = 0; i < 13; i++) {
-    const d = new Date(anchor.getFullYear(), anchor.getMonth() - i, 1);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const prefix = `${y}-${m}`;
-    periods.push({
-      key: prefix,
-      label: `${MONTH_SHORT[d.getMonth()]} ${y}`,
-      match: (iso) => iso?.startsWith(prefix),
-    });
-  }
-  return periods;
+  for (const adjustment of adjustments) addDate(adjustment.date);
+
+  return [...periods.values()].sort((a, b) => b.key.localeCompare(a.key));
 }
 
 const avg = (arr, fn) =>
@@ -78,19 +73,22 @@ const sum = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
  * @param {Array<Object>} trades Computed trade metrics
  * @param {Array<{ date: string, amount: number }>} adjustments
  * @param {'Monthly'|'Quarterly'|'Yearly'} [granularity='Monthly']
+ * @param {Array<Object>} [periodTrades=trades] Trades used to discover periods
  * @returns {{ periods: Array<{ key: string, label: string }>, sections: Array<Object> }}
  */
 export function computeSummaryMatrix(
   trades,
   adjustments = [],
   granularity = "Monthly",
+  periodTrades = trades,
 ) {
-  const periods = buildPeriods(granularity);
+  const periods = buildPeriods(granularity, periodTrades, adjustments);
   const byPeriod = {};
 
   for (const p of periods) {
     const entered = trades.filter((t) => p.match(t.date));
-    const closed = trades.filter(
+    const closed = trades.filter((t) => t.isClosed && p.match(t.date));
+    const closedByExit = trades.filter(
       (t) => t.isClosed && p.match(t.latestExitDate),
     );
     const openTillDate = entered.filter((t) => t.openQty > 0);
@@ -146,8 +144,8 @@ export function computeSummaryMatrix(
       expAmt,
       expAmtInR,
       profitEntry: sum(entered, (t) => t.netProfit),
-      profitClose: sum(closed, (t) => t.netProfit),
-      totalRClose: totalR,
+      profitClose: sum(closedByExit, (t) => t.netProfit),
+      totalRClose: sum(closedByExit, (t) => t.rr || 0),
       adjustments: adjSum,
       moveWinners: avg(winners, (t) => t.tradeGainPct || 0),
       moveLosers: avg(losers, (t) => t.tradeGainPct || 0),
@@ -211,7 +209,7 @@ export function computeSummaryMatrix(
           row("avgRpt", "Avg Risk Per Trade", "inr"),
           row("expAmt", "Expectancy", "inr", { bold: true }),
           row("expAmtInR", "Expectancy (in R)", "r"),
-          row("profitClose", "Total R Gained (Net ₹)", "inr", { bold: true }),
+          row("profitEntry", "Total R Gained (Net ₹)", "inr", { bold: true }),
         ],
       },
       {
