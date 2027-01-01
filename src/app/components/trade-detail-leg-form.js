@@ -116,6 +116,7 @@ export function bindTradeLegForm(form, trade, onSave) {
     field("price").value = result.charges;
     field("charges").placeholder = "Net P&L";
     field("charges").value = result.netPnl;
+    field("qty").step = "0.01";
   };
 
   const syncMode = () => {
@@ -157,6 +158,7 @@ export function bindTradeLegForm(form, trade, onSave) {
       field("qty").value = "";
       field("price").value = "";
       field("charges").value = "";
+      field("qty").step = "1";
     }
     if (conversion) updateConversion();
     else if (adjustment) updateAdjustment();

@@ -8,7 +8,7 @@ import {
 } from "../core/formatters.js";
 import { pnlCls } from "./trade-table-format.js";
 
-const ALERT_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 shrink-0" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>`;
+const ALERT_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="var(--red-9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 shrink-0" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>`;
 
 function formatShortDate(isoDate) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ""));
@@ -34,6 +34,10 @@ function renderShareBar(pct) {
 export function positionCellBackground(row, key) {
   if (key === "date" && row.tradingDays >= 5 && row.openPct === 100)
     return "var(--green-4)";
+  if (key === "cmp") {
+    if (row.cmpSource === "avgEntry") return "var(--gold-7)";
+    if (row.cmpSource === "override") return "var(--orange-4)";
+  }
   if (key === "openRisk" && row.unrealisedR > 1 && row.openRiskR < 0)
     return "var(--green-4)";
   if (key === "unrealisedProfit" && row.unrealisedR >= 4 && row.openPct === 100)
