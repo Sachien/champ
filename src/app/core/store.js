@@ -104,7 +104,8 @@ export function updateTrade(tradeId, patch) {
     if (trade) Object.assign(trade, patch);
   });
 }
-
+export const deleteTrade = (id) =>
+  withJournal((j) => (j.trades = j.trades.filter((t) => t.id !== id)));
 /** @param {string} tradeId @param {Omit<TradeLeg, 'id'>} leg @param {boolean} [clearFuture] */
 export function addTradeLeg(tradeId, leg, clearFuture = false) {
   withJournal((j) => {

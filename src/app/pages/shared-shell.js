@@ -14,6 +14,7 @@ import {
   setTheme,
   addTrade,
   updateTrade,
+  deleteTrade,
   addTradeLeg,
   deleteTradeLeg,
   addTradeNote,
@@ -215,6 +216,7 @@ export function wireSharedShell(getComputedTrades, signal) {
     updateTrade(e.detail.id, { archived: e.detail.archived });
     detailModal?.close();
   });
+  listen("delete-trade", (e) => deleteTrade(e.detail.id));
   listen("add-leg", (e) => {
     addTradeLeg(e.detail.tradeId, e.detail.leg, e.detail.clearFuture);
     openTradeById(e.detail.tradeId);

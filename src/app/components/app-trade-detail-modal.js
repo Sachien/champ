@@ -8,6 +8,7 @@
  * - nav-trade: { detail: { dir: 'prev'|'next' } }
  * - edit-trade: { detail: { trade } }
  * - archive-trade: { detail: { id, archived } }
+ * - delete-trade: { detail: { id } }
  * - add-leg: { detail: { tradeId, leg } }
  * - delete-leg: { detail: { tradeId, legId } }
  * - add-note: { detail: { tradeId, text } }
@@ -70,6 +71,9 @@ class AppTradeDetailModal extends HTMLElement {
             <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
               <button data-act="edit" class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs font-medium">Edit</button>
               <button data-act="archive" class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs font-medium">${t.archived ? "Unarchive" : "Archive"}</button>
+              <button data-act="delete" type="button" title="Delete trade" aria-label="Delete trade" class="inline-flex h-8 w-8 items-center justify-center rounded border border-gray-7 bg-gray-1 hover:bg-red-3">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="var(--red-9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="m19 6-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+              </button>
               <button data-nav="prev" ${!this._nav.hasPrev ? "disabled" : ""} class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs disabled:opacity-40">Previous</button>
               <button data-nav="next" ${!this._nav.hasNext ? "disabled" : ""} class="h-8 px-2.5 rounded border border-gray-7 bg-gray-1 hover:bg-gray-a4 text-xs disabled:opacity-40">Next</button>
               <button data-close class="w-8 h-8 rounded hover:bg-gray-a4 text-gray-11">✕</button>
@@ -131,6 +135,22 @@ class AppTradeDetailModal extends HTMLElement {
         }),
       ),
     );
+    this.querySelector('[data-act="delete"]').addEventListener("click", () => {
+      if (
+        !window.confirm(
+          `Delete ${t.symbol} from the journal? This cannot be undone.`,
+        )
+      )
+        return;
+      this.dispatchEvent(
+        new CustomEvent("delete-trade", {
+          bubbles: true,
+          composed: true,
+          detail: { id: t.id },
+        }),
+      );
+      this.close();
+    });
     this.querySelectorAll("[data-nav]").forEach((b) =>
       b.addEventListener("click", () =>
         this.dispatchEvent(
